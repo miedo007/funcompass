@@ -154,6 +154,15 @@ class _CompassHomePageState extends State<CompassHomePage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
+            if (skin.backgroundAsset != null)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    image: AssetImage(skin.backgroundAsset!),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
             if (skin.textureOpacity > 0)
               SkinTextureOverlay(opacity: skin.textureOpacity),
             SafeArea(
@@ -1327,6 +1336,7 @@ class CompassSkin {
     required this.isPremium,
     required this.backgroundColor,
     this.backgroundGradient,
+    this.backgroundAsset,
     this.backgroundShadows = const [],
     required this.letterColor,
     this.letterGradient,
@@ -1351,6 +1361,7 @@ class CompassSkin {
   final bool isPremium;
   final Color backgroundColor;
   final Gradient? backgroundGradient;
+  final String? backgroundAsset;
   final List<BoxShadow> backgroundShadows;
   final Color letterColor;
   final Gradient? letterGradient;
@@ -1381,6 +1392,7 @@ final List<CompassSkin> kCompassSkins = [
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
     ),
+    backgroundAsset: 'assets/backgrounds/Graphite_texture.png',
     backgroundShadows: [
       BoxShadow(
         color: Colors.black.withOpacity(0.5),
