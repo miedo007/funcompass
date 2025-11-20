@@ -3,8 +3,46 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
+const _displayFontFamily = '.SF Pro Display';
+const _textFontFamily = '.SF Pro Text';
+
+TextStyle _displayTextStyle({
+  double? fontSize,
+  FontWeight fontWeight = FontWeight.w700,
+  double? letterSpacing,
+  Color? color,
+  List<Shadow>? shadows,
+}) {
+  return TextStyle(
+    fontFamily: _displayFontFamily,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    letterSpacing: letterSpacing,
+    color: color,
+    shadows: shadows,
+  );
+}
+
+TextStyle _bodyTextStyle({
+  double? fontSize,
+  FontWeight fontWeight = FontWeight.w600,
+  double? letterSpacing,
+  double? height,
+  Color? color,
+  List<Shadow>? shadows,
+}) {
+  return TextStyle(
+    fontFamily: _textFontFamily,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    letterSpacing: letterSpacing,
+    height: height,
+    color: color,
+    shadows: shadows,
+  );
+}
 
 void main() {
   runApp(const CompassApp());
@@ -22,11 +60,16 @@ class CompassApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
+          fontFamily: _textFontFamily,
           colorScheme: ColorScheme.fromSeed(
             seedColor: Colors.indigo,
             brightness: Brightness.dark,
           ),
-          textTheme: GoogleFonts.playfairDisplayTextTheme(),
+          textTheme: Typography().white.apply(
+            fontFamily: _textFontFamily,
+            bodyColor: Colors.white,
+            displayColor: Colors.white,
+          ),
         ),
         home: const CompassHomePage(),
       ),
@@ -178,15 +221,15 @@ class _CompassHomePageState extends State<CompassHomePage> {
                           children: [
                             Text(
                               '(fun) Compass',
-                              style: GoogleFonts.spaceGrotesk(
+                              style: _bodyTextStyle(
                                 fontSize: 20,
-                                fontWeight: FontWeight.w600,
                                 color: textColor,
                               ),
                             ),
                             Text(
                               'Typographic navigation',
-                              style: GoogleFonts.spaceGrotesk(
+                              style: _bodyTextStyle(
+                                fontWeight: FontWeight.w500,
                                 fontSize: 12,
                                 letterSpacing: 2,
                                 color: textColor.withOpacity(0.7),
@@ -315,9 +358,8 @@ class PremiumLetterText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GoogleFonts.playfairDisplay(
+    final style = _displayTextStyle(
       fontSize: fontSize,
-      fontWeight: FontWeight.w700,
       letterSpacing: skin.letterSpacing,
       shadows: skin.textShadows,
       color: skin.letterGradient == null ? skin.letterColor : Colors.white,
@@ -426,7 +468,7 @@ class PremiumDegreeLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       '${degrees.round()}°',
-      style: GoogleFonts.spaceGrotesk(
+      style: _bodyTextStyle(
         fontSize: fontSize,
         fontWeight: FontWeight.w500,
         letterSpacing: 4,
@@ -509,15 +551,15 @@ class ActiveSkinBadge extends StatelessWidget {
                   children: [
                     Text(
                       skin.name,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: _bodyTextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
                         color: textColor,
                       ),
                     ),
                     Text(
                       skin.category.label,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: _bodyTextStyle(
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 2,
                         fontSize: 11,
                         color: textColor.withOpacity(0.7),
@@ -538,7 +580,7 @@ class ActiveSkinBadge extends StatelessWidget {
           onPressed: onGalleryTap,
           child: Text(
             'View skins',
-            style: GoogleFonts.spaceGrotesk(
+            style: _bodyTextStyle(
               letterSpacing: 2,
               color: textColor,
             ),
@@ -703,9 +745,8 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.spaceGrotesk(
+        style: _bodyTextStyle(
           letterSpacing: 3,
-          fontWeight: FontWeight.w600,
           color: Colors.white70,
         ),
       ),
@@ -765,7 +806,7 @@ class SkinPreviewCard extends StatelessWidget {
           children: [
             Text(
               skin.name,
-              style: GoogleFonts.spaceGrotesk(
+              style: _bodyTextStyle(
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
                 fontSize: 14,
@@ -776,7 +817,7 @@ class SkinPreviewCard extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 'NE',
-                style: GoogleFonts.playfairDisplay(
+                style: _displayTextStyle(
                   color: skin.prefersLightContent
                       ? Colors.black.withOpacity(0.8)
                       : Colors.white,
@@ -792,7 +833,7 @@ class SkinPreviewCard extends StatelessWidget {
               children: [
                 Text(
                   skin.category.label,
-                  style: GoogleFonts.spaceGrotesk(
+                  style: _bodyTextStyle(
                     color: Colors.white.withOpacity(0.7),
                     letterSpacing: 2,
                     fontSize: 10,
@@ -833,14 +874,11 @@ class ToggleTile extends StatelessWidget {
       dense: true,
       title: Text(
         title,
-        style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w600),
+        style: _bodyTextStyle(),
       ),
       subtitle: Text(
         subtitle,
-        style: GoogleFonts.spaceGrotesk(
-          fontSize: 12,
-          color: Colors.white70,
-        ),
+        style: _bodyTextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.white70),
       ),
     );
   }
@@ -876,14 +914,11 @@ class CompassSubscriptionCard extends StatelessWidget {
           children: [
             Text(
               'Compass+',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
+              style: _bodyTextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             Text(
               hasPremium ? 'All perks active' : 'Unlock every skin & gesture',
-              style: GoogleFonts.spaceGrotesk(color: Colors.white70),
+              style: _bodyTextStyle(fontWeight: FontWeight.w500, color: Colors.white70),
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -923,7 +958,7 @@ class FeatureChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.spaceGrotesk(fontSize: 12),
+        style: _bodyTextStyle(fontSize: 12, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -958,7 +993,7 @@ class WidgetPreviewTile extends StatelessWidget {
             child: Center(
               child: Text(
                 'NW',
-                style: GoogleFonts.playfairDisplay(
+                style: _displayTextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                 ),
@@ -972,17 +1007,12 @@ class WidgetPreviewTile extends StatelessWidget {
               children: [
                 Text(
                   'Widgets',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
-                  ),
+                  style: _bodyTextStyle(fontSize: 16),
                 ),
                 Text(
                   'Big letter + degree widgets with skins.',
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 12,
-                    color: Colors.white70,
-                  ),
+                  style:
+                      _bodyTextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.white70),
                 ),
               ],
             ),
@@ -1015,7 +1045,10 @@ class SupportRow extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onSupport,
             icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('Support'),
+            label: Text(
+              'Support',
+              style: _bodyTextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -1023,7 +1056,10 @@ class SupportRow extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onRate,
             icon: const Icon(Icons.star_border_rounded),
-            label: const Text('Rate app'),
+            label: Text(
+              'Rate app',
+              style: _bodyTextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ),
       ],
@@ -1098,17 +1134,15 @@ class SubscriptionPage extends StatelessWidget {
             children: [
               Text(
                 'SUPER!FUN Compass+',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: _bodyTextStyle(fontSize: 28, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
                 'All skins, cinematic transitions, custom haptics, and absolutely no ads.',
-                style: GoogleFonts.spaceGrotesk(
-                  color: Colors.white70,
+                style: _bodyTextStyle(
                   fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white70,
                 ),
               ),
               const SizedBox(height: 32),
@@ -1154,7 +1188,7 @@ class SubscriptionPage extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 'Free tier keeps a basic skin, degrees, and friendly animations. Upgrade anytime from settings.',
-                style: GoogleFonts.spaceGrotesk(color: Colors.white60),
+                style: _bodyTextStyle(color: Colors.white60, fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -1207,23 +1241,18 @@ class PlanCard extends StatelessWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+              style: _bodyTextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(
               price,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-              ),
+              style: _bodyTextStyle(fontSize: 26, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
               description,
-              style: GoogleFonts.spaceGrotesk(
+              style: _bodyTextStyle(
+                fontWeight: FontWeight.w500,
                 color: Colors.white.withOpacity(0.8),
               ),
             ),
