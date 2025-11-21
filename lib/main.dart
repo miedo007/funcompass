@@ -221,21 +221,31 @@ class _CompassHomePageState extends State<CompassHomePage> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final scale = skin.backgroundScale;
-                    return Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.center,
-                      child: Image.asset(
-                        skin.backgroundAsset!,
-                        fit: BoxFit.cover,
+                    final width = constraints.maxWidth / scale;
+                    final height = constraints.maxHeight / scale;
+                    return Center(
+                      child: ClipRect(
+                        child: SizedBox(
+                          width: width,
+                          height: height,
+                          child: Image.asset(
+                            skin.backgroundAsset!,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                       ),
                     );
                   },
                 ),
               ),
+            if (skin.backgroundAsset != null && skin.backgroundOverlay != null)
+              Positioned.fill(
+                child: ColoredBox(color: skin.backgroundOverlay!),
+              ),
             // Vignette removed for a clean background
             if (skin.textureOpacity > 0)
               SkinTextureOverlay(opacity: skin.textureOpacity),
-            if (!minimalActive && skin.backgroundAsset == null)
+            if (!minimalActive)
               Align(
                 alignment: Alignment.center,
                 child: CompassBackdrop(
@@ -1753,6 +1763,7 @@ class CompassSkin {
     required this.backgroundColor,
     this.backgroundGradient,
     this.backgroundAsset,
+    this.backgroundOverlay,
     this.backgroundScale = 1.0,
     this.backgroundShadows = const [],
     required this.letterColor,
@@ -1779,6 +1790,7 @@ class CompassSkin {
   final Color backgroundColor;
   final Gradient? backgroundGradient;
   final String? backgroundAsset;
+  final Color? backgroundOverlay;
   final double backgroundScale;
   final List<BoxShadow> backgroundShadows;
   final Color letterColor;
@@ -1835,6 +1847,35 @@ final List<CompassSkin> kCompassSkins = [
     textureOpacity: 0.2,
     enableInnerHighlight: true,
     innerHighlightOpacity: 0.25,
+  ),
+  CompassSkin(
+    id: 'slate',
+    name: 'Slate',
+    category: SkinCategory.rare,
+    isPremium: true,
+    backgroundColor: const Color(0xFF0B0F14),
+    backgroundAsset: 'assets/backgrounds/Slate_BG.jpg',
+    backgroundOverlay: const Color(0xFF000000).withOpacity(0.28),
+    backgroundScale: 1.0,
+    backgroundShadows: [
+      BoxShadow(
+        color: Colors.black.withOpacity(0.45),
+        blurRadius: 36,
+        offset: const Offset(0, 28),
+      ),
+    ],
+    letterColor: const Color(0xFFA7A195),
+    textShadows: [
+      Shadow(
+        color: Colors.black.withOpacity(0.65),
+        blurRadius: 14,
+        offset: const Offset(0, 10),
+      ),
+    ],
+    letterSpacing: 3,
+    textureOpacity: 0.0,
+    enableInnerHighlight: true,
+    innerHighlightOpacity: 0.2,
   ),
   CompassSkin(
     id: 'opal',
@@ -1956,7 +1997,7 @@ final List<CompassSkin> kCompassSkins = [
     id: 'depth',
     name: 'Minimalist Dark',
     category: SkinCategory.common,
-    isPremium: false,
+    isPremium: true,
     backgroundColor: const Color(0xFF080808),
     backgroundGradient: const LinearGradient(
       colors: [Color(0xFF050505), Color(0xFF151515)],
@@ -1980,7 +2021,7 @@ final List<CompassSkin> kCompassSkins = [
     id: 'minimalist-light',
     name: 'Minimalist Light',
     category: SkinCategory.common,
-    isPremium: false,
+    isPremium: true,
     backgroundColor: Colors.white,
     letterColor: Colors.black,
     prefersLightContent: true,
