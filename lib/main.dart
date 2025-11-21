@@ -583,9 +583,9 @@ class _NorthMarkerPainter extends CustomPainter {
     final markerColor = const Color(0xFFFF4B4B);
     final angleRad = (-heading - 90) * math.pi / 180;
 
-    final dotCenter = center + Offset.fromDirection(angleRad, radius * 0.96);
+    final dotCenter = center + Offset.fromDirection(angleRad, radius * 1.03);
     final dotPaint = Paint()..color = markerColor;
-    canvas.drawCircle(dotCenter, 5.5, dotPaint);
+    canvas.drawCircle(dotCenter, 3.5, dotPaint);
 
     final glowPaint = Paint()
       ..color = markerColor.withOpacity(0.5)
@@ -1721,7 +1721,7 @@ class CompassSettings extends ChangeNotifier {
 
 enum SubscriptionTier { free, plus, lifetime }
 
-enum SkinCategory { common, rare, legendary, artist, secret }
+enum SkinCategory { common, rare, epic, legendary, artist, secret }
 
 extension on SkinCategory {
   String get label {
@@ -1732,6 +1732,8 @@ extension on SkinCategory {
         return 'RARE';
       case SkinCategory.legendary:
         return 'LEGENDARY';
+      case SkinCategory.epic:
+        return 'EPIC';
       case SkinCategory.artist:
         return 'ARTIST';
       case SkinCategory.secret:
@@ -1866,100 +1868,95 @@ final List<CompassSkin> kCompassSkins = [
     innerHighlightOpacity: 0.4,
   ),
   CompassSkin(
-    id: 'chroma',
-    name: 'Chroma',
+    id: 'pearl',
+    name: 'Pearl',
+    category: SkinCategory.epic,
+    isPremium: true,
+    backgroundColor: const Color(0xFFF4F6F9),
+    backgroundGradient: const LinearGradient(
+      colors: [Color(0xFFFFFFFF), Color(0xFFE8EFF6)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    letterColor: const Color(0xFF2F3C4A),
+    letterGradient: const LinearGradient(
+      colors: [Color(0xFFFFFFFF), Color(0xFFD7E0EA)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+    textShadows: [
+      Shadow(
+        color: Colors.black.withOpacity(0.15),
+        blurRadius: 10,
+        offset: const Offset(0, 6),
+      ),
+    ],
+    letterSpacing: 3,
+    textureOpacity: 0.08,
+    prefersLightContent: true,
+    enableInnerHighlight: true,
+    innerHighlightOpacity: 0.3,
+  ),
+  CompassSkin(
+    id: 'carbon',
+    name: 'Carbon',
+    category: SkinCategory.epic,
+    isPremium: true,
+    backgroundColor: const Color(0xFF0C1118),
+    backgroundGradient: const LinearGradient(
+      colors: [Color(0xFF0C1118), Color(0xFF1A232E)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+    letterColor: const Color(0xFFE5E9EE),
+    textShadows: [
+      Shadow(
+        color: Colors.black.withOpacity(0.7),
+        blurRadius: 18,
+        offset: const Offset(0, 10),
+      ),
+    ],
+    letterSpacing: 4,
+    textureOpacity: 0.12,
+    enableInnerHighlight: true,
+    innerHighlightOpacity: 0.22,
+  ),
+  CompassSkin(
+    id: 'ice-glass',
+    name: 'Ice Glass',
     category: SkinCategory.legendary,
     isPremium: true,
-    backgroundColor: const Color(0xFF090A2C),
+    backgroundColor: const Color(0xFF0E1C2A),
     backgroundGradient: const LinearGradient(
-      colors: [Color(0xFF090A2C), Color(0xFF2E1460)],
+      colors: [Color(0xFF12324A), Color(0xFF0E1C2A)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     letterColor: Colors.white,
     letterGradient: const LinearGradient(
-      colors: [Color(0xFF00F5A0), Color(0xFF00D9F5), Color(0xFFFFA8A8)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
+      colors: [Color(0xFFB5E9FF), Color(0xFFEFF9FF)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
     ),
     textShadows: [
       Shadow(
-        color: Colors.deepPurple,
-        blurRadius: 20,
-      ),
-    ],
-    letterSpacing: 5,
-    rendering: CompassLetterRendering.neon,
-    textureOpacity: 0.08,
-    enableInnerHighlight: true,
-    innerHighlightColor: Colors.cyanAccent,
-    innerHighlightOpacity: 0.35,
-  ),
-  CompassSkin(
-    id: 'wireframe',
-    name: 'Wireframe',
-    category: SkinCategory.artist,
-    isPremium: true,
-    backgroundColor: const Color(0xFF040404),
-    backgroundGradient: const LinearGradient(
-      colors: [Color(0xFF01060A), Color(0xFF0A1A22)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    letterColor: const Color(0xFF4EF2FF),
-    rendering: CompassLetterRendering.outline,
-    textShadows: [
-      Shadow(
-        color: Colors.cyanAccent,
+        color: Colors.black.withOpacity(0.55),
         blurRadius: 16,
-      ),
-    ],
-    letterSpacing: 6,
-    letterStrokeColor: const Color(0xFF59FFC4),
-    letterStrokeWidth: 3,
-    textureOpacity: 0.05,
-    enableInnerHighlight: false,
-  ),
-  CompassSkin(
-    id: 'gold-karat',
-    name: 'Gold Karat',
-    category: SkinCategory.legendary,
-    isPremium: true,
-    backgroundColor: const Color(0xFF2F1A00),
-    backgroundGradient: const LinearGradient(
-      colors: [Color(0xFF2F1A00), Color(0xFF4A2C07)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ),
-    letterColor: const Color(0xFFFFE2A0),
-    letterGradient: const LinearGradient(
-      colors: [Color(0xFFFFE9B9), Color(0xFFC99946)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ),
-    textShadows: [
-      Shadow(
-        color: Colors.black.withOpacity(0.8),
-        blurRadius: 18,
         offset: const Offset(0, 10),
-      ),
-      Shadow(
-        color: Colors.black.withOpacity(0.4),
-        blurRadius: 32,
-        offset: const Offset(0, 28),
       ),
     ],
     letterSpacing: 3,
+    rendering: CompassLetterRendering.glossy,
     textureOpacity: 0.1,
     enableInnerHighlight: true,
     innerHighlightColor: Colors.white,
-    innerHighlightOpacity: 0.5,
+    innerHighlightOpacity: 0.26,
   ),
   CompassSkin(
     id: 'depth',
-    name: 'Depth',
-    category: SkinCategory.secret,
-    isPremium: true,
+    name: 'Minimalist Dark',
+    category: SkinCategory.common,
+    isPremium: false,
     backgroundColor: const Color(0xFF080808),
     backgroundGradient: const LinearGradient(
       colors: [Color(0xFF050505), Color(0xFF151515)],
@@ -1980,8 +1977,8 @@ final List<CompassSkin> kCompassSkins = [
     innerHighlightOpacity: 0.18,
   ),
   CompassSkin(
-    id: 'mono',
-    name: 'Minimalist B&W',
+    id: 'minimalist-light',
+    name: 'Minimalist Light',
     category: SkinCategory.common,
     isPremium: false,
     backgroundColor: Colors.white,
