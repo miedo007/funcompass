@@ -269,20 +269,30 @@ class _CompassHomePageState extends State<CompassHomePage> {
                                     letterSpacing: 0.8,
                                   ),
                                 ),
-                                Text(
-                                  'Typographic navigation',
-                                  style: _bodyTextStyle(
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 13,
-                                    letterSpacing: 1.6,
-                                    color: textColor.withOpacity(0.6),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'Typographic navigation',
+                              style: _bodyTextStyle(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 13,
+                                letterSpacing: 1.6,
+                                color: textColor.withOpacity(0.6),
+                              ),
                             ),
-                            const Spacer(),
-                            Tooltip(
-                              message: 'Settings & skins',
+                            const SizedBox(height: 4),
+                            Text(
+                              skin.name,
+                              style: _bodyTextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                letterSpacing: 2,
+                                color: textColor.withOpacity(0.72),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Tooltip(
+                          message: 'Settings & skins',
                               child: IconButton(
                                 icon: Icon(Icons.tune_rounded, color: textColor),
                                 onPressed: _openSettingsSheet,
@@ -410,13 +420,13 @@ class _CompassBackdropState extends State<CompassBackdrop>
     final segments = <_ArcSegment>[];
     double angle = 0;
     int pieces = 0;
-    while (angle < 360 && pieces < 3) {
+    while (angle < 360 && pieces < 2) {
       final sweep = minSweep + rnd.nextDouble() * (maxSweep - minSweep);
       final stroke = 0.9 + rnd.nextDouble() * 0.9;
       final opacity = 0.52 + rnd.nextDouble() * 0.24; // segment alpha; final alpha set in painter
       segments.add(_ArcSegment(
         startDeg: angle,
-        sweepDeg: sweep.clamp(30, 180),
+        sweepDeg: sweep.clamp(120, 240),
         strokeWidth: stroke,
         opacity: opacity,
       ));
@@ -881,43 +891,32 @@ class ActiveSkinBadge extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          skin.name,
+                          'Compass Premium',
                           style: _bodyTextStyle(
                             fontSize: 17,
                             color: textColor,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          skin.category.label,
+                          'Unlock all skins and features',
                           style: _bodyTextStyle(
                             fontWeight: FontWeight.w500,
-                            letterSpacing: 2.2,
-                            fontSize: 11,
-                            color: textColor.withOpacity(0.68),
+                            letterSpacing: 1.4,
+                            fontSize: 12,
+                            color: textColor.withOpacity(0.7),
                           ),
                         ),
                       ],
                     ),
                     const Spacer(),
                     Icon(
-                      locked ? Icons.lock_outline_rounded : Icons.palette_outlined,
+                      Icons.lock_outline_rounded,
                       color: textColor.withOpacity(0.85),
                     ),
                   ],
                 ),
               ),
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: onGalleryTap,
-          child: Text(
-            'View skins',
-            style: _bodyTextStyle(
-              letterSpacing: 3,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.8),
             ),
           ),
         ),
