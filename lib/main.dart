@@ -325,17 +325,18 @@ class _CompassHomePageState extends State<CompassHomePage> {
                           ),
                         ),
                         const Spacer(),
-                        Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: ActiveSkinBadge(
-                            skin: skin,
-                            locked: skin.isPremium && !settings.hasPremiumAccess,
-                            onTap: () {
-                              _openSettingsSheet();
-                            },
-                            onGalleryTap: _openSkinGallery,
+                        if (!settings.hasPremiumAccess)
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: ActiveSkinBadge(
+                              skin: skin,
+                              locked: skin.isPremium && !settings.hasPremiumAccess,
+                              onTap: () {
+                                _openSettingsSheet();
+                              },
+                              onGalleryTap: _openSkinGallery,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                 ],
