@@ -1,12 +1,21 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:provider/provider.dart';
 
 const _displayFontFamily = '.SF Pro Display';
 const _textFontFamily = '.SF Pro Text';
+const _warmLetter = Color(0xFFE7DFD0);
+const _warmGrey = Color(0xFFC9C4B6);
+const _bgTop = Color(0xFF172234);
+const _bgMid = Color(0xFF111A2A);
+const _bgBottom = Color(0xFF0D1421);
+const _ringTint = Color(0xFFB7C4D3);
 
 TextStyle _displayTextStyle({
   double? fontSize,
@@ -61,14 +70,14 @@ class CompassApp extends StatelessWidget {
         theme: ThemeData(
           useMaterial3: true,
           fontFamily: _textFontFamily,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.indigo,
-            brightness: Brightness.dark,
+          colorScheme: const ColorScheme.dark(
+            primary: _warmLetter,
+            surface: _bgBottom,
           ),
           textTheme: Typography().white.apply(
             fontFamily: _textFontFamily,
-            bodyColor: Colors.white,
-            displayColor: Colors.white,
+            bodyColor: Colors.white.withOpacity(0.9),
+            displayColor: Colors.white.withOpacity(0.9),
           ),
         ),
         home: const CompassHomePage(),
@@ -182,7 +191,8 @@ class _CompassHomePageState extends State<CompassHomePage> {
   Widget build(BuildContext context) {
     final settings = context.watch<CompassSettings>();
     final skin = settings.activeSkin;
-    final textColor = skin.prefersLightContent ? Colors.black87 : Colors.white;
+    final textColor =
+        skin.prefersLightContent ? Colors.black87 : _warmLetter.withOpacity(0.92);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -190,83 +200,110 @@ class _CompassHomePageState extends State<CompassHomePage> {
         duration: const Duration(milliseconds: 600),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          color: skin.backgroundColor,
           gradient: skin.backgroundGradient,
-          boxShadow: skin.backgroundShadows,
+          color: skin.backgroundGradient == null ? skin.backgroundColor : null,
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black,
+              blurRadius: 40,
+              spreadRadius: -20,
+              offset: Offset(0, 40),
+            ),
+          ],
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             if (skin.backgroundAsset != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage(skin.backgroundAsset!),
-                    fit: BoxFit.cover,
-                  ),
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final scale = skin.backgroundScale;
+                    return Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.center,
+                      child: Image.asset(
+                        skin.backgroundAsset!,
+                        fit: BoxFit.cover,
+                      ),
+                    );
+                  },
                 ),
               ),
+            // Vignette removed for a clean background
             if (skin.textureOpacity > 0)
               SkinTextureOverlay(opacity: skin.textureOpacity),
+            if (skin.backgroundAsset == null)
+              Align(
+                alignment: Alignment.center,
+                child: CompassBackdrop(
+                  heading: _heading ?? 0,
+                  size: MediaQuery.of(context).size.shortestSide * 0.78,
+                ),
+              ),
             SafeArea(
-              child: Column(
+              child: Stack(
                 children: [
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                    child: Row(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  Align(
+                    alignment: Alignment.center,
+                    child: CompassReadout(
+                      direction: _direction,
+                      degrees: settings.showDegrees ? _heading : null,
+                      skin: skin,
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 32, 28, 14),
+                        child: Row(
                           children: [
-                            Text(
-                              '(fun) Compass',
-                              style: _bodyTextStyle(
-                                fontSize: 20,
-                                color: textColor,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '(fun) Compass',
+                                  style: _bodyTextStyle(
+                                    fontSize: 22,
+                                    color: textColor.withOpacity(0.92),
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                                Text(
+                                  'Typographic navigation',
+                                  style: _bodyTextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                    letterSpacing: 1.6,
+                                    color: textColor.withOpacity(0.6),
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Typographic navigation',
-                              style: _bodyTextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 12,
-                                letterSpacing: 2,
-                                color: textColor.withOpacity(0.7),
+                            const Spacer(),
+                            Tooltip(
+                              message: 'Settings & skins',
+                              child: IconButton(
+                                icon: Icon(Icons.tune_rounded, color: textColor),
+                                onPressed: _openSettingsSheet,
                               ),
                             ),
                           ],
                         ),
-                        const Spacer(),
-                        Tooltip(
-                          message: 'Settings & skins',
-                          child: IconButton(
-                            icon: Icon(Icons.tune_rounded, color: textColor),
-                            onPressed: _openSettingsSheet,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: CompassReadout(
-                        direction: _direction,
-                        degrees: settings.showDegrees ? _heading : null,
-                        skin: skin,
                       ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: ActiveSkinBadge(
-                      skin: skin,
-                      locked: skin.isPremium && !settings.hasPremiumAccess,
-                      onTap: () {
-                        _openSettingsSheet();
-                      },
-                      onGalleryTap: _openSkinGallery,
-                    ),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: ActiveSkinBadge(
+                          skin: skin,
+                          locked: skin.isPremium && !settings.hasPremiumAccess,
+                          onTap: () {
+                            _openSettingsSheet();
+                          },
+                          onGalleryTap: _openSkinGallery,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -278,6 +315,263 @@ class _CompassHomePageState extends State<CompassHomePage> {
   }
 }
 
+class CompassBackdrop extends StatefulWidget {
+  const CompassBackdrop({
+    super.key,
+    required this.heading,
+    required this.size,
+  });
+
+  final double heading;
+  final double size;
+
+  @override
+  State<CompassBackdrop> createState() => _CompassBackdropState();
+}
+
+class _CompassBackdropState extends State<CompassBackdrop>
+    with TickerProviderStateMixin {
+  late final List<_RingSpec> _rings;
+  late final List<AnimationController> _controllers;
+
+  @override
+  void initState() {
+    super.initState();
+    _rings = _generateRings();
+    _controllers = [
+      AnimationController(vsync: this, duration: const Duration(seconds: 46))
+        ..repeat(),
+      AnimationController(vsync: this, duration: const Duration(seconds: 58))
+        ..repeat(reverse: true),
+      AnimationController(vsync: this, duration: const Duration(seconds: 72))
+        ..repeat(),
+      AnimationController(vsync: this, duration: const Duration(seconds: 84))
+        ..repeat(reverse: true),
+      AnimationController(vsync: this, duration: const Duration(seconds: 96))
+        ..repeat(),
+    ];
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  List<_RingSpec> _generateRings() {
+    final rnd = math.Random(42);
+    return [
+      _RingSpec(
+        radiusFactor: 0.54 + rnd.nextDouble() * 0.012, // inner ring around text
+        color: _ringTint.withOpacity(0.16), // more visible
+        segments: _buildSegments(rnd, minSweep: 16, maxSweep: 32, gap: 14),
+        clockwise: true,
+        strokeBase: 0.68,
+      ),
+      _RingSpec(
+        radiusFactor: 0.72 + rnd.nextDouble() * 0.016, // tighter gap from ring 1
+        color: _ringTint.withOpacity(0.14),
+        segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 18),
+        clockwise: false,
+        strokeBase: 0.6,
+      ),
+      _RingSpec(
+        radiusFactor: 1.02 + rnd.nextDouble() * 0.018, // bigger jump for airy feel
+        color: _ringTint.withOpacity(0.12),
+        segments: _buildSegments(rnd, minSweep: 12, maxSweep: 26, gap: 22),
+        clockwise: true,
+        strokeBase: 0.58,
+      ),
+      _RingSpec(
+        radiusFactor: 1.30 + rnd.nextDouble() * 0.02, // uneven spacing
+        color: _ringTint.withOpacity(0.1),
+        segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 26),
+        clockwise: false,
+        strokeBase: 0.52,
+      ),
+      _RingSpec(
+        radiusFactor: 1.70 + rnd.nextDouble() * 0.02, // far outer ring, very airy
+        color: _ringTint.withOpacity(0.08), // still subtle but visible
+        segments: _buildSegments(rnd, minSweep: 16, maxSweep: 30, gap: 32),
+        clockwise: true,
+        strokeBase: 0.5,
+      ),
+    ];
+  }
+
+  List<_ArcSegment> _buildSegments(
+    math.Random rnd, {
+    required double minSweep,
+    required double maxSweep,
+    required double gap,
+  }) {
+    final segments = <_ArcSegment>[];
+    double angle = 0;
+    int pieces = 0;
+    while (angle < 360 && pieces < 3) {
+      final sweep = minSweep + rnd.nextDouble() * (maxSweep - minSweep);
+      final stroke = 0.9 + rnd.nextDouble() * 0.9;
+      final opacity = 0.52 + rnd.nextDouble() * 0.24; // segment alpha; final alpha set in painter
+      segments.add(_ArcSegment(
+        startDeg: angle,
+        sweepDeg: sweep.clamp(30, 180),
+        strokeWidth: stroke,
+        opacity: opacity,
+      ));
+      angle += sweep + gap + rnd.nextDouble() * gap * 1.6;
+      pieces++;
+    }
+    return segments;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: Listenable.merge(_controllers),
+            builder: (_, __) {
+              final rotations = <double>[];
+              for (var i = 0; i < _rings.length; i++) {
+                final direction = _rings[i].clockwise ? 1.0 : -1.0;
+                rotations.add(
+                  _controllers[i].value * math.pi * 2 * direction,
+                );
+              }
+              return CustomPaint(
+                size: Size.square(widget.size),
+                painter: _RingsPainter(
+                  rings: _rings,
+                  rotations: rotations,
+                ),
+              );
+            },
+          ),
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _NorthMarkerPainter(heading: widget.heading),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingSpec {
+  _RingSpec({
+    required this.radiusFactor,
+    required this.color,
+    required this.segments,
+    required this.clockwise,
+    required this.strokeBase,
+  });
+
+  final double radiusFactor;
+  final Color color;
+  final List<_ArcSegment> segments;
+  final bool clockwise;
+  final double strokeBase;
+}
+
+class _ArcSegment {
+  _ArcSegment({
+    required this.startDeg,
+    required this.sweepDeg,
+    required this.strokeWidth,
+    required this.opacity,
+  });
+
+  final double startDeg;
+  final double sweepDeg;
+  final double strokeWidth;
+  final double opacity;
+}
+
+class _RingsPainter extends CustomPainter {
+  _RingsPainter({
+    required this.rings,
+    required this.rotations,
+  });
+
+  final List<_RingSpec> rings;
+  final List<double> rotations;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2;
+
+    for (var i = 0; i < rings.length; i++) {
+      final ring = rings[i];
+      final rotation = rotations[i];
+
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(rotation);
+
+      for (final seg in ring.segments) {
+        final paint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ring.strokeBase * seg.strokeWidth
+          ..strokeCap = StrokeCap.round
+          ..color = ring.color.withOpacity(
+            (ring.color.opacity * seg.opacity).clamp(0.0, 1.0),
+          );
+
+        final rect = Rect.fromCircle(
+          center: Offset.zero,
+          radius: radius * ring.radiusFactor,
+        );
+        final start = seg.startDeg * math.pi / 180;
+        final sweep = seg.sweepDeg * math.pi / 180;
+        final path = Path()..addArc(rect, start, sweep);
+        canvas.drawPath(path, paint);
+      }
+
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingsPainter oldDelegate) {
+    return oldDelegate.rotations != rotations;
+  }
+}
+
+class _NorthMarkerPainter extends CustomPainter {
+  _NorthMarkerPainter({required this.heading});
+
+  final double heading;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2;
+    final markerColor = const Color(0xFFFF4B4B);
+    final angleRad = (-heading - 90) * math.pi / 180;
+
+    final dotCenter = center + Offset.fromDirection(angleRad, radius * 0.96);
+    final dotPaint = Paint()..color = markerColor;
+    canvas.drawCircle(dotCenter, 5.5, dotPaint);
+
+    final glowPaint = Paint()
+      ..color = markerColor.withOpacity(0.5)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
+    canvas.drawCircle(dotCenter, 7, glowPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NorthMarkerPainter oldDelegate) {
+    return oldDelegate.heading != heading;
+  }
+}
 class CompassReadout extends StatelessWidget {
   const CompassReadout({
     super.key,
@@ -293,8 +587,8 @@ class CompassReadout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shortest = MediaQuery.of(context).size.shortestSide;
-    final baseSize = shortest * 0.38 * skin.letterScale;
-    final degreeSize = baseSize * 0.18;
+    final baseSize = shortest * 0.36 * skin.letterScale;
+    final degreeSize = baseSize * 0.25;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -324,7 +618,7 @@ class CompassReadout extends StatelessWidget {
             fontSize: baseSize,
           ),
         ),
-        if (degrees != null) const SizedBox(height: 8),
+        if (degrees != null) const SizedBox(height: 4),
         if (degrees != null)
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),
@@ -360,9 +654,17 @@ class PremiumLetterText extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = _displayTextStyle(
       fontSize: fontSize,
+      fontWeight: FontWeight.w800,
       letterSpacing: skin.letterSpacing,
-      shadows: skin.textShadows,
-      color: skin.letterGradient == null ? skin.letterColor : Colors.white,
+      shadows: [
+        Shadow(
+          color: Colors.black.withOpacity(0.32),
+          blurRadius: fontSize * 0.08,
+          offset: Offset(0, fontSize * 0.06),
+        ),
+        ...skin.textShadows,
+      ],
+      color: skin.letterGradient == null ? _warmLetter : Colors.white,
     );
 
     Widget textWidget;
@@ -448,6 +750,30 @@ class PremiumLetterText extends StatelessWidget {
       );
     }
 
+    layeredText = Stack(
+      alignment: Alignment.center,
+      children: [
+        layeredText,
+        IgnorePointer(
+          child: ShaderMask(
+            shaderCallback: (rect) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Colors.black54],
+            ).createShader(rect),
+            blendMode: BlendMode.srcATop,
+            child: Text(
+              label,
+              style: style.copyWith(
+                color: Colors.black.withOpacity(0.22),
+                shadows: const [],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
     return layeredText;
   }
 }
@@ -471,10 +797,10 @@ class PremiumDegreeLabel extends StatelessWidget {
       style: _bodyTextStyle(
         fontSize: fontSize,
         fontWeight: FontWeight.w500,
-        letterSpacing: 4,
+        letterSpacing: 3.5,
         color: skin.prefersLightContent
-            ? Colors.black.withOpacity(0.7)
-            : Colors.white70,
+            ? Colors.black.withOpacity(0.75)
+            : _warmGrey,
         shadows: [
           Shadow(
             color: Colors.black.withOpacity(0.45),
@@ -510,69 +836,76 @@ class ActiveSkinBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = skin.prefersLightContent ? Colors.black87 : Colors.white;
     final background = skin.prefersLightContent
-        ? Colors.white.withOpacity(0.65)
-        : Colors.black.withOpacity(0.35);
+        ? Colors.white.withOpacity(0.7)
+        : Colors.white.withOpacity(0.06);
     return Column(
       children: [
         GestureDetector(
           onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            decoration: BoxDecoration(
-              color: background,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: textColor.withOpacity(0.3),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.25),
-                  blurRadius: 18,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    gradient: skin.backgroundGradient,
-                    color: skin.backgroundColor,
-                    borderRadius: BorderRadius.circular(14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.16),
+                    width: 1.1,
                   ),
-                ),
-                const SizedBox(width: 16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      skin.name,
-                      style: _bodyTextStyle(
-                        fontSize: 16,
-                        color: textColor,
-                      ),
-                    ),
-                    Text(
-                      skin.category.label,
-                      style: _bodyTextStyle(
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 2,
-                        fontSize: 11,
-                        color: textColor.withOpacity(0.7),
-                      ),
+                  boxShadow: [
+                    BoxShadow(
+            color: Colors.black.withOpacity(0.42),
+            blurRadius: 34,
+            offset: const Offset(0, 24),
                     ),
                   ],
                 ),
-                const Spacer(),
-                Icon(
-                  locked ? Icons.lock_outline_rounded : Icons.palette_outlined,
-                  color: textColor,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        gradient: skin.backgroundGradient,
+                        color: skin.backgroundColor,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    const SizedBox(width: 18),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          skin.name,
+                          style: _bodyTextStyle(
+                            fontSize: 17,
+                            color: textColor,
+                          ),
+                        ),
+                        Text(
+                          skin.category.label,
+                          style: _bodyTextStyle(
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 2.2,
+                            fontSize: 11,
+                            color: textColor.withOpacity(0.68),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Icon(
+                      locked ? Icons.lock_outline_rounded : Icons.palette_outlined,
+                      color: textColor.withOpacity(0.85),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -581,8 +914,10 @@ class ActiveSkinBadge extends StatelessWidget {
           child: Text(
             'View skins',
             style: _bodyTextStyle(
-              letterSpacing: 2,
-              color: textColor,
+              letterSpacing: 3,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.8),
             ),
           ),
         ),
@@ -1366,6 +1701,7 @@ class CompassSkin {
     required this.backgroundColor,
     this.backgroundGradient,
     this.backgroundAsset,
+    this.backgroundScale = 1.0,
     this.backgroundShadows = const [],
     required this.letterColor,
     this.letterGradient,
@@ -1391,6 +1727,7 @@ class CompassSkin {
   final Color backgroundColor;
   final Gradient? backgroundGradient;
   final String? backgroundAsset;
+  final double backgroundScale;
   final List<BoxShadow> backgroundShadows;
   final Color letterColor;
   final Gradient? letterGradient;
@@ -1415,13 +1752,13 @@ final List<CompassSkin> kCompassSkins = [
     name: 'Graphite',
     category: SkinCategory.common,
     isPremium: false,
-    backgroundColor: const Color(0xFF0D1015),
-    backgroundGradient: const LinearGradient(
-      colors: [Color(0xFF0D1015), Color(0xFF1E232D)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
+    backgroundColor: const Color(0xFF0E1115),
+    backgroundGradient: const RadialGradient(
+      colors: [Color(0xFF171E27), Color(0xFF0E1115)],
+      radius: 1.1,
     ),
-    backgroundAsset: 'assets/backgrounds/Graphite_texture.png',
+    backgroundAsset: null,
+    backgroundScale: 1.0,
     backgroundShadows: [
       BoxShadow(
         color: Colors.black.withOpacity(0.5),
@@ -1429,7 +1766,7 @@ final List<CompassSkin> kCompassSkins = [
         offset: const Offset(0, 30),
       ),
     ],
-    letterColor: const Color(0xFFEAE7DC),
+    letterColor: const Color(0xFFE7DFD0),
     textShadows: [
       Shadow(
         color: Colors.black.withOpacity(0.8),
