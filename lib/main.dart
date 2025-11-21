@@ -190,6 +190,8 @@ class _CompassHomePageState extends State<CompassHomePage> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<CompassSettings>();
+    final minimalActive =
+        settings.minimalMode && settings.hasPremiumAccess;
     final skin = settings.activeSkin;
     final textColor =
         skin.prefersLightContent ? Colors.black87 : _warmLetter.withOpacity(0.92);
@@ -233,12 +235,13 @@ class _CompassHomePageState extends State<CompassHomePage> {
             // Vignette removed for a clean background
             if (skin.textureOpacity > 0)
               SkinTextureOverlay(opacity: skin.textureOpacity),
-            if (skin.backgroundAsset == null)
+            if (!minimalActive && skin.backgroundAsset == null)
               Align(
                 alignment: Alignment.center,
                 child: CompassBackdrop(
                   heading: _heading ?? 0,
                   size: MediaQuery.of(context).size.shortestSide * 0.78,
+                  showMarker: settings.showDot,
                 ),
               ),
             SafeArea(
@@ -252,69 +255,79 @@ class _CompassHomePageState extends State<CompassHomePage> {
                       skin: skin,
                     ),
                   ),
-                  Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(28, 32, 28, 14),
-                        child: Row(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '(fun) Compass',
-                                  style: _bodyTextStyle(
-                                    fontSize: 22,
-                                    color: textColor.withOpacity(0.92),
-                                    letterSpacing: 0.8,
+                  if (minimalActive)
+                    Positioned(
+                      top: 24,
+                      right: 16,
+                      child: IconButton(
+                        icon: Icon(Icons.tune_rounded, color: textColor),
+                        onPressed: _openSettingsSheet,
+                      ),
+                    ),
+                  if (!minimalActive)
+                    Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 32, 28, 14),
+                          child: Row(
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '(fun) Compass',
+                                    style: _bodyTextStyle(
+                                      fontSize: 22,
+                                      color: textColor.withOpacity(0.92),
+                                      letterSpacing: 0.8,
+                                    ),
                                   ),
+                                  Text(
+                                    'Typographic navigation',
+                                    style: _bodyTextStyle(
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 13,
+                                      letterSpacing: 1.6,
+                                      color: textColor.withOpacity(0.6),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    skin.name,
+                                    style: _bodyTextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                      letterSpacing: 2,
+                                      color: textColor.withOpacity(0.72),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Spacer(),
+                              Tooltip(
+                                message: 'Settings & skins',
+                                child: IconButton(
+                                  icon: Icon(Icons.tune_rounded, color: textColor),
+                                  onPressed: _openSettingsSheet,
                                 ),
-                            Text(
-                              'Typographic navigation',
-                              style: _bodyTextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 13,
-                                letterSpacing: 1.6,
-                                color: textColor.withOpacity(0.6),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              skin.name,
-                              style: _bodyTextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                letterSpacing: 2,
-                                color: textColor.withOpacity(0.72),
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         const Spacer(),
-                        Tooltip(
-                          message: 'Settings & skins',
-                              child: IconButton(
-                                icon: Icon(Icons.tune_rounded, color: textColor),
-                                onPressed: _openSettingsSheet,
-                              ),
-                            ),
-                          ],
+                        Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: ActiveSkinBadge(
+                            skin: skin,
+                            locked: skin.isPremium && !settings.hasPremiumAccess,
+                            onTap: () {
+                              _openSettingsSheet();
+                            },
+                            onGalleryTap: _openSkinGallery,
+                          ),
                         ),
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: ActiveSkinBadge(
-                          skin: skin,
-                          locked: skin.isPremium && !settings.hasPremiumAccess,
-                          onTap: () {
-                            _openSettingsSheet();
-                          },
-                          onGalleryTap: _openSkinGallery,
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -330,10 +343,12 @@ class CompassBackdrop extends StatefulWidget {
     super.key,
     required this.heading,
     required this.size,
+    this.showMarker = true,
   });
 
   final double heading;
   final double size;
+  final bool showMarker;
 
   @override
   State<CompassBackdrop> createState() => _CompassBackdropState();
@@ -463,11 +478,12 @@ class _CompassBackdropState extends State<CompassBackdrop>
               );
             },
           ),
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _NorthMarkerPainter(heading: widget.heading),
+          if (widget.showMarker)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _NorthMarkerPainter(heading: widget.heading),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -869,9 +885,16 @@ class ActiveSkinBadge extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-            color: Colors.black.withOpacity(0.42),
-            blurRadius: 34,
-            offset: const Offset(0, 24),
+                      color: Colors.black.withOpacity(0.28),
+                      blurRadius: 40,
+                      spreadRadius: -6,
+                      offset: const Offset(0, 28),
+                    ),
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.06),
+                      blurRadius: 22,
+                      spreadRadius: -12,
+                      offset: const Offset(0, 12),
                     ),
                   ],
                 ),
@@ -891,7 +914,7 @@ class ActiveSkinBadge extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Compass Premium',
+                          'Compass+',
                           style: _bodyTextStyle(
                             fontSize: 17,
                             color: textColor,
@@ -1000,22 +1023,36 @@ class CompassSettingsSheet extends StatelessWidget {
                   const SizedBox(height: 32),
                   SectionHeader(title: 'Behavior'),
                   ToggleTile(
-                    title: 'Sound',
+                    title: 'Sound (Compass+)',
                     subtitle: 'Soft magnetic tick on changes',
                     value: settings.soundEnabled,
-                    onChanged: settings.toggleSound,
+                    onChanged: settings.hasPremiumAccess ? settings.toggleSound : null,
                   ),
                   ToggleTile(
-                    title: 'Haptics',
+                    title: 'Haptics (Compass+)',
                     subtitle: 'Subtle taps + pops on cardinal points',
                     value: settings.hapticsEnabled,
-                    onChanged: settings.toggleHaptics,
+                    onChanged: settings.hasPremiumAccess ? settings.toggleHaptics : null,
                   ),
                   ToggleTile(
-                    title: 'Degrees',
+                    title: 'Degrees (Compass+)',
                     subtitle: 'Tiny numeric readout under the letters',
                     value: settings.showDegrees,
-                    onChanged: settings.toggleDegrees,
+                    onChanged: settings.hasPremiumAccess ? settings.toggleDegrees : null,
+                  ),
+                  ToggleTile(
+                    title: 'North dot (Compass+)',
+                    subtitle: 'Show the little dot pointing to north',
+                    value: settings.showDot,
+                    onChanged: settings.hasPremiumAccess ? settings.toggleDot : null,
+                  ),
+                  ToggleTile(
+                    title: 'Minimal view (Compass+)',
+                    subtitle: 'Hide labels, rings, and marker – keep heading only',
+                    value: settings.hasPremiumAccess ? settings.minimalMode : false,
+                    onChanged: settings.hasPremiumAccess
+                        ? settings.toggleMinimalMode
+                        : null,
                   ),
                   const SizedBox(height: 32),
                   SectionHeader(title: 'SUPER!FUN Compass+'),
@@ -1198,7 +1235,7 @@ class ToggleTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1630,6 +1667,8 @@ class CompassSettings extends ChangeNotifier {
   bool _soundEnabled = true;
   bool _hapticsEnabled = true;
   bool _showDegrees = true;
+  bool _minimalMode = false;
+  bool _showDot = true;
   SubscriptionTier _tier = SubscriptionTier.free;
 
   List<CompassSkin> get skins => _skins;
@@ -1637,6 +1676,8 @@ class CompassSettings extends ChangeNotifier {
   bool get soundEnabled => _soundEnabled;
   bool get hapticsEnabled => _hapticsEnabled;
   bool get showDegrees => _showDegrees;
+  bool get minimalMode => _minimalMode;
+  bool get showDot => _showDot;
   SubscriptionTier get tier => _tier;
   bool get hasPremiumAccess =>
       _tier == SubscriptionTier.plus || _tier == SubscriptionTier.lifetime;
@@ -1659,6 +1700,16 @@ class CompassSettings extends ChangeNotifier {
 
   void toggleDegrees(bool value) {
     _showDegrees = value;
+    notifyListeners();
+  }
+
+  void toggleDot(bool value) {
+    _showDot = value;
+    notifyListeners();
+  }
+
+  void toggleMinimalMode(bool value) {
+    _minimalMode = value;
     notifyListeners();
   }
 
