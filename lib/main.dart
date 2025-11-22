@@ -279,7 +279,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                 ),
                               ),
                             ),
-                            // Red dot - falls, bounces, then slides
+                            // Red dot - falls, bounces, then slides (smaller on splash)
                             Transform.translate(
                               offset: Offset(
                                 dotOffset,
@@ -289,8 +289,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                 scaleY: _squashAnimation.value,
                                 scaleX: 2 - _squashAnimation.value, // inverse squash horizontally
                                 child: Container(
-                                  width: 24,
-                                  height: 24,
+                                  width: 20,
+                                  height: 20,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFE53935),
                                     shape: BoxShape.circle,
@@ -379,6 +379,14 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
     Future.delayed(const Duration(milliseconds: 200), () {
       if (mounted) _listenForHeading();
     });
+
+    // Fallback: if calibration doesn't trigger reveal after 1.5s, reveal anyway
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (!_hasFirstReading && mounted) {
+        _hasFirstReading = true;
+        _revealController.forward();
+      }
+    });
   }
 
   void _listenForHeading() {
@@ -416,12 +424,6 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
       _heading = normalized;
       _direction = nextDirection;
     });
-
-    // Trigger reveal animation on first reading
-    if (!_hasFirstReading) {
-      _hasFirstReading = true;
-      _revealController.forward();
-    }
 
     if (changed) {
       _lastDirection = nextDirection;
@@ -564,6 +566,14 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
                                   : skin.id == 'indigo'
                                       ? const Color(0xFF5A5FA2)
                                       : _ringTint,
+                  playCalibration: true,
+                  onCalibrationComplete: () {
+                    // Reveal the direction letters after calibration
+                    if (!_hasFirstReading && mounted) {
+                      _hasFirstReading = true;
+                      _revealController.forward();
+                    }
+                  },
                 ),
               ),
             SafeArea(
@@ -681,6 +691,8 @@ class CompassBackdrop extends StatefulWidget {
     this.showMarker = true,
     this.markerColor = const Color(0xFFFF4B4B),
     this.ringColor = _ringTint,
+    this.playCalibration = false,
+    this.onCalibrationComplete,
   });
 
   final double heading;
@@ -688,6 +700,8 @@ class CompassBackdrop extends StatefulWidget {
   final bool showMarker;
   final Color markerColor;
   final Color ringColor;
+  final bool playCalibration;
+  final VoidCallback? onCalibrationComplete;
 
   @override
   State<CompassBackdrop> createState() => _CompassBackdropState();
@@ -698,22 +712,88 @@ class _CompassBackdropState extends State<CompassBackdrop>
   late List<_RingSpec> _rings;
   late final List<AnimationController> _controllers;
 
+  // Calibration animation
+  late AnimationController _calibrationController;
+  late Animation<double> _calibrationSpinAnimation;
+  late Animation<double> _calibrationOpacityAnimation;
+  bool _calibrationPlayed = false;
+
   @override
   void initState() {
     super.initState();
     _rings = _generateRings(widget.ringColor);
     _controllers = [
-      AnimationController(vsync: this, duration: const Duration(seconds: 46))
-        ..repeat(),
-      AnimationController(vsync: this, duration: const Duration(seconds: 58))
-        ..repeat(reverse: true),
-      AnimationController(vsync: this, duration: const Duration(seconds: 72))
-        ..repeat(),
-      AnimationController(vsync: this, duration: const Duration(seconds: 84))
-        ..repeat(reverse: true),
-      AnimationController(vsync: this, duration: const Duration(seconds: 96))
-        ..repeat(),
+      AnimationController(vsync: this, duration: const Duration(seconds: 46)),
+      AnimationController(vsync: this, duration: const Duration(seconds: 58)),
+      AnimationController(vsync: this, duration: const Duration(seconds: 72)),
+      AnimationController(vsync: this, duration: const Duration(seconds: 84)),
+      AnimationController(vsync: this, duration: const Duration(seconds: 96)),
     ];
+
+    // Calibration spin animation (smooth 4 second spin)
+    _calibrationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4000),
+    );
+
+    // Smooth continuous spin that gradually slows down
+    // Uses a single deceleration curve for smooth feel
+    _calibrationSpinAnimation = CurvedAnimation(
+      parent: _calibrationController,
+      // Custom curve: starts fast, very gradually slows
+      curve: Curves.easeOutQuart,
+    ).drive(Tween<double>(begin: 0.0, end: 18.85)); // ~3 full rotations (1080°)
+
+    // Opacity: fade in smoothly at start, then hold
+    _calibrationOpacityAnimation = TweenSequence<double>([
+      // Fade in from 0 to 1 in first 15%
+      TweenSequenceItem(
+        tween: Tween(begin: 0.0, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 15,
+      ),
+      // Hold at full opacity
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.0),
+        weight: 85,
+      ),
+    ]).animate(_calibrationController);
+
+    if (widget.playCalibration) {
+      // Start calibration immediately - rings fade in while spinning
+      _startCalibration();
+    } else {
+      // Skip calibration - set to end state and start normal rotation
+      _calibrationController.value = 1.0;
+      _startNormalRotation();
+    }
+  }
+
+  void _startNormalRotation() {
+    _controllers[0].repeat();
+    _controllers[1].repeat(reverse: true);
+    _controllers[2].repeat();
+    _controllers[3].repeat(reverse: true);
+    _controllers[4].repeat();
+  }
+
+  Future<void> _startCalibration() async {
+    if (_calibrationPlayed) return;
+    _calibrationPlayed = true;
+
+    // Start normal rotation early (at 70% through calibration)
+    // so it blends smoothly with the slowing calibration spin
+    _calibrationController.addListener(() {
+      if (_calibrationController.value >= 0.7 && !_controllers[0].isAnimating) {
+        _startNormalRotation();
+      }
+    });
+
+    // Run calibration animation
+    await _calibrationController.forward();
+
+    // Notify parent when complete
+    widget.onCalibrationComplete?.call();
   }
 
   @override
@@ -731,6 +811,7 @@ class _CompassBackdropState extends State<CompassBackdrop>
     for (final c in _controllers) {
       c.dispose();
     }
+    _calibrationController.dispose();
     super.dispose();
   }
 
@@ -852,20 +933,28 @@ class _CompassBackdropState extends State<CompassBackdrop>
         alignment: Alignment.center,
         children: [
           AnimatedBuilder(
-            animation: Listenable.merge(_controllers),
+            animation: Listenable.merge([..._controllers, _calibrationController]),
             builder: (_, __) {
               final rotations = <double>[];
+              // Add calibration spin offset to all rings
+              final calibrationSpin = _calibrationSpinAnimation.value;
+
               for (var i = 0; i < _rings.length; i++) {
                 final direction = _rings[i].clockwise ? 1.0 : -1.0;
-                rotations.add(
-                  _controllers[i].value * math.pi * 2 * direction,
-                );
+                // Combine normal rotation with calibration offset
+                final normalRotation = _controllers[i].value * math.pi * 2 * direction;
+                // Apply calibration spin with alternating direction per ring
+                final calibrationRotation = calibrationSpin * (i.isEven ? 1.0 : -1.0);
+                rotations.add(normalRotation + calibrationRotation);
               }
-              return CustomPaint(
-                size: Size.square(widget.size),
-                painter: _RingsPainter(
-                  rings: _rings,
-                  rotations: rotations,
+              return Opacity(
+                opacity: _calibrationOpacityAnimation.value.clamp(0.0, 1.0),
+                child: CustomPaint(
+                  size: Size.square(widget.size),
+                  painter: _RingsPainter(
+                    rings: _rings,
+                    rotations: rotations,
+                  ),
                 ),
               );
             },
