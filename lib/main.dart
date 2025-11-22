@@ -983,86 +983,73 @@ class ActiveSkinBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = skin.prefersLightContent ? Colors.black87 : Colors.white;
-    final background = skin.prefersLightContent
-        ? Colors.white.withOpacity(0.7)
-        : Colors.white.withOpacity(0.06);
     return Column(
       children: [
         GestureDetector(
           onTap: onTap,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-                decoration: BoxDecoration(
-                  color: background,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.16),
-                    width: 1.1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.28),
-                      blurRadius: 40,
-                      spreadRadius: -6,
-                      offset: const Offset(0, 28),
-                    ),
-                    BoxShadow(
-                      color: Colors.white.withOpacity(0.06),
-                      blurRadius: 22,
-                      spreadRadius: -12,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+          child: Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFB347), Color(0xFFFF7E5F)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.5),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.28),
+                  blurRadius: 40,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 28),
                 ),
-                child: Row(
+              ],
+            ),
+            child: Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        gradient: skin.backgroundGradient,
-                        color: skin.backgroundColor,
-                        borderRadius: BorderRadius.circular(18),
+                    Text(
+                      '(fun) Compass+',
+                      style: _bodyTextStyle(
+                        fontSize: 17,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 18),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Compass+',
-                          style: _bodyTextStyle(
-                            fontSize: 17,
-                            color: textColor,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          'Unlock all skins and features',
-                          style: _bodyTextStyle(
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 1.4,
-                            fontSize: 12,
-                            color: textColor.withOpacity(0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      color: textColor.withOpacity(0.85),
+                    Text(
+                      'Unlock all skins and features',
+                      style: _bodyTextStyle(
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 1.4,
+                        fontSize: 12,
+                        color: Colors.white.withOpacity(0.85),
+                      ),
                     ),
                   ],
                 ),
-              ),
+                const Spacer(),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 22),
+                ),
+              ],
             ),
           ),
         ),
@@ -1288,10 +1275,27 @@ class SkinPreviewCard extends StatelessWidget {
                 aspectRatio: 1,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: skin.backgroundGradient,
-                    color: skin.backgroundColor,
+                    gradient: (skin.id == 'pearl' || skin.id == 'ice-glass' || skin.id == 'slate' || skin.id == 'carbon')
+                        ? null
+                        : skin.backgroundGradient,
+                    color: skin.id == 'pearl'
+                        ? const Color(0xFFE1C073)
+                        : skin.id == 'ice-glass'
+                            ? const Color(0xFF88A1B8)
+                            : skin.backgroundColor,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: borderColor, width: selected ? 2 : 1),
+                    image: skin.id == 'slate'
+                        ? const DecorationImage(
+                            image: AssetImage('assets/backgrounds/Slate_BG.jpg'),
+                            fit: BoxFit.cover,
+                          )
+                        : skin.id == 'carbon'
+                            ? const DecorationImage(
+                                image: AssetImage('assets/backgrounds/Carbon.jpg'),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withOpacity(0.35),
@@ -1419,25 +1423,45 @@ class CompassSubscriptionCard extends StatelessWidget {
                 ),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
               ),
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: _bodyTextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: _bodyTextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
+                        Text(
+                          hasPremium
+                              ? 'All perks active'
+                              : 'Unlock all features & support our work',
+                          style: _bodyTextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    hasPremium
-                        ? 'All perks active'
-                        : 'Unlock all features & support our work',
-                    style: _bodyTextStyle(
-                      fontWeight: FontWeight.w500,
-                      color: Colors.black87,
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
                     ),
+                    child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 22),
                   ),
                 ],
               ),
