@@ -195,9 +195,11 @@ class _CompassHomePageState extends State<CompassHomePage> {
     final skin = settings.activeSkin;
     final textColor = skin.id == 'pearl'
         ? const Color(0xFF524F34)
-        : skin.prefersLightContent
-            ? Colors.black87
-            : _warmLetter.withOpacity(0.92);
+        : skin.id == 'ice-glass'
+            ? const Color(0xFF8393A0)
+            : skin.prefersLightContent
+                ? Colors.black87
+                : _warmLetter.withOpacity(0.92);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -259,9 +261,13 @@ class _CompassHomePageState extends State<CompassHomePage> {
                       ? skin.letterColor
                       : skin.id == 'pearl'
                           ? skin.letterColor
-                          : const Color(0xFFFF4B4B),
+                          : skin.id == 'ice-glass'
+                              ? const Color(0xFFA6CFE5)
+                              : const Color(0xFFFF4B4B),
                   ringColor: skin.id == 'pearl'
                       ? const Color(0xFFEBC072)
+                      : skin.id == 'ice-glass'
+                          ? const Color(0xFFD4D9E0)
                       : _ringTint,
                 ),
               ),
@@ -424,38 +430,49 @@ class _CompassBackdropState extends State<CompassBackdrop>
   List<_RingSpec> _generateRings(Color baseColor) {
     final rnd = math.Random(42);
     final isPearl = baseColor.value == const Color(0xFFEBC072).value;
+    final isIce = baseColor.value == const Color(0xFFD4D9E0).value;
     return [
       _RingSpec(
         radiusFactor: 0.54 + rnd.nextDouble() * 0.012, // inner ring around text
-        color: baseColor.withOpacity(isPearl ? 0.82 : 0.24), // more visible
+        color: baseColor.withOpacity(
+          isPearl ? 0.82 : isIce ? 0.55 : 0.24,
+        ), // more visible
         segments: _buildSegments(rnd, minSweep: 16, maxSweep: 32, gap: 14),
         clockwise: true,
         strokeBase: 0.82,
       ),
       _RingSpec(
         radiusFactor: 0.72 + rnd.nextDouble() * 0.016, // tighter gap from ring 1
-        color: baseColor.withOpacity(isPearl ? 0.76 : 0.24),
+        color: baseColor.withOpacity(
+          isPearl ? 0.76 : isIce ? 0.5 : 0.24,
+        ),
         segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 18),
         clockwise: false,
         strokeBase: 0.74,
       ),
       _RingSpec(
         radiusFactor: 1.02 + rnd.nextDouble() * 0.018, // bigger jump for airy feel
-        color: baseColor.withOpacity(isPearl ? 0.68 : 0.2),
+        color: baseColor.withOpacity(
+          isPearl ? 0.68 : isIce ? 0.44 : 0.2,
+        ),
         segments: _buildSegments(rnd, minSweep: 12, maxSweep: 26, gap: 22),
         clockwise: true,
         strokeBase: 0.7,
       ),
       _RingSpec(
         radiusFactor: 1.30 + rnd.nextDouble() * 0.02, // uneven spacing
-        color: baseColor.withOpacity(isPearl ? 0.58 : 0.16),
+        color: baseColor.withOpacity(
+          isPearl ? 0.58 : isIce ? 0.38 : 0.16,
+        ),
         segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 26),
         clockwise: false,
         strokeBase: 0.62,
       ),
       _RingSpec(
         radiusFactor: 1.70 + rnd.nextDouble() * 0.02, // far outer ring, very airy
-        color: baseColor.withOpacity(isPearl ? 0.5 : 0.14), // still subtle but visible
+        color: baseColor.withOpacity(
+          isPearl ? 0.5 : isIce ? 0.32 : 0.14,
+        ), // still subtle but visible
         segments: _buildSegments(rnd, minSweep: 16, maxSweep: 30, gap: 32),
         clockwise: true,
         strokeBase: 0.58,
@@ -687,8 +704,11 @@ class CompassReadout extends StatelessWidget {
             label: direction,
             skin: skin,
             fontSize: baseSize,
-            colorOverride:
-                skin.id == 'pearl' ? const Color(0xFFEAC978) : null,
+            colorOverride: skin.id == 'pearl'
+                ? const Color(0xFFEAC978)
+                : skin.id == 'ice-glass'
+                    ? const Color(0xFF8393A0)
+                    : null,
           ),
         ),
         if (degrees != null) const SizedBox(height: 4),
@@ -797,8 +817,8 @@ class PremiumLetterText extends StatelessWidget {
 
     Widget layeredText = textWidget;
 
-    // Keep pearl letters bright; skip extra dark overlays/highlights
-    final skipOverlays = skin.id == 'pearl';
+    // Keep pearl and ice-glass letters clean; skip extra dark overlays/highlights
+    final skipOverlays = skin.id == 'pearl' || skin.id == 'ice-glass';
 
     if (!skipOverlays &&
         skin.enableInnerHighlight &&
@@ -2018,31 +2038,28 @@ final List<CompassSkin> kCompassSkins = [
     name: 'Ice Glass',
     category: SkinCategory.legendary,
     isPremium: true,
-    backgroundColor: const Color(0xFF0E1C2A),
+    backgroundColor: const Color(0xFFF0F2F7),
     backgroundGradient: const LinearGradient(
-      colors: [Color(0xFF12324A), Color(0xFF0E1C2A)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    letterColor: Colors.white,
-    letterGradient: const LinearGradient(
-      colors: [Color(0xFFB5E9FF), Color(0xFFEFF9FF)],
+      colors: [Color(0xFFF0F2F7), Color(0xFFCFD6E0)],
       begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
+      end: Alignment.bottomLeft,
     ),
+    letterColor: const Color(0xFF8393A0),
+    degreeColor: const Color(0xFF8393A0),
     textShadows: [
       Shadow(
-        color: Colors.black.withOpacity(0.55),
-        blurRadius: 16,
-        offset: const Offset(0, 10),
+        color: Colors.black.withOpacity(0.25),
+        blurRadius: 10,
+        offset: const Offset(0, 6),
       ),
     ],
     letterSpacing: 3,
-    rendering: CompassLetterRendering.glossy,
-    textureOpacity: 0.1,
+    rendering: CompassLetterRendering.flat,
+    textureOpacity: 0.0,
+    prefersLightContent: true,
     enableInnerHighlight: true,
     innerHighlightColor: Colors.white,
-    innerHighlightOpacity: 0.26,
+    innerHighlightOpacity: 0.12,
   ),
   CompassSkin(
     id: 'depth',
