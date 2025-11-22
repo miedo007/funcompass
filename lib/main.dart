@@ -1396,46 +1396,92 @@ class CompassSubscriptionCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF2E335A), Color(0xFF1C1B33)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF3F3F5)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: Colors.white.withOpacity(0.15)),
+          border: Border.all(color: Colors.black.withOpacity(0.2)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: _bodyTextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFF7F7F9)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: _bodyTextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                  Text(
+                    hasPremium
+                        ? 'All perks active'
+                        : 'Unlock all features & support our work',
+                    style: _bodyTextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            Text(
-              hasPremium
-                  ? 'All perks active'
-                  : 'Unlock all features & support our work',
-              style: _bodyTextStyle(fontWeight: FontWeight.w500, color: Colors.white70),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: const [
-                FeatureChip(label: 'All skins'),
-                FeatureChip(label: 'Haptics'),
-                FeatureChip(label: 'Degrees'),
-                FeatureChip(label: 'North Dot'),
-                FeatureChip(label: 'Minimal view'),
-                FeatureChip(label: 'Widgets'),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: onTap,
-              child: Text(hasPremium ? 'Manage plan' : 'Upgrade'),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFB347), Color(0xFFFF7E5F)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: const [
+                      FeatureChip(label: 'All skins'),
+                      FeatureChip(label: 'Haptics'),
+                      FeatureChip(label: 'Degrees'),
+                      FeatureChip(label: 'North Dot'),
+                      FeatureChip(label: 'Minimal view'),
+                      FeatureChip(label: 'Widgets'),
+                      FeatureChip(label: 'No ads'),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                      ),
+                      onPressed: onTap,
+                      child: Text(hasPremium ? 'Manage plan' : 'Unlock now'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
