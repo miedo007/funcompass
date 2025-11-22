@@ -193,8 +193,11 @@ class _CompassHomePageState extends State<CompassHomePage> {
     final minimalActive =
         settings.minimalMode && settings.hasPremiumAccess;
     final skin = settings.activeSkin;
-    final textColor =
-        skin.prefersLightContent ? Colors.black87 : _warmLetter.withOpacity(0.92);
+    final textColor = skin.id == 'pearl'
+        ? const Color(0xFF524F34)
+        : skin.prefersLightContent
+            ? Colors.black87
+            : _warmLetter.withOpacity(0.92);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -252,6 +255,14 @@ class _CompassHomePageState extends State<CompassHomePage> {
                   heading: _heading ?? 0,
                   size: MediaQuery.of(context).size.shortestSide * 0.78,
                   showMarker: settings.showDot,
+                  markerColor: skin.id == 'minimalist-light'
+                      ? skin.letterColor
+                      : skin.id == 'pearl'
+                          ? skin.letterColor
+                          : const Color(0xFFFF4B4B),
+                  ringColor: skin.id == 'pearl'
+                      ? const Color(0xFFEBC072)
+                      : _ringTint,
                 ),
               ),
             SafeArea(
@@ -355,11 +366,15 @@ class CompassBackdrop extends StatefulWidget {
     required this.heading,
     required this.size,
     this.showMarker = true,
+    this.markerColor = const Color(0xFFFF4B4B),
+    this.ringColor = _ringTint,
   });
 
   final double heading;
   final double size;
   final bool showMarker;
+  final Color markerColor;
+  final Color ringColor;
 
   @override
   State<CompassBackdrop> createState() => _CompassBackdropState();
@@ -367,13 +382,13 @@ class CompassBackdrop extends StatefulWidget {
 
 class _CompassBackdropState extends State<CompassBackdrop>
     with TickerProviderStateMixin {
-  late final List<_RingSpec> _rings;
+  late List<_RingSpec> _rings;
   late final List<AnimationController> _controllers;
 
   @override
   void initState() {
     super.initState();
-    _rings = _generateRings();
+    _rings = _generateRings(widget.ringColor);
     _controllers = [
       AnimationController(vsync: this, duration: const Duration(seconds: 46))
         ..repeat(),
@@ -389,6 +404,16 @@ class _CompassBackdropState extends State<CompassBackdrop>
   }
 
   @override
+  void didUpdateWidget(covariant CompassBackdrop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.ringColor != widget.ringColor) {
+      setState(() {
+        _rings = _generateRings(widget.ringColor);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     for (final c in _controllers) {
       c.dispose();
@@ -396,43 +421,44 @@ class _CompassBackdropState extends State<CompassBackdrop>
     super.dispose();
   }
 
-  List<_RingSpec> _generateRings() {
+  List<_RingSpec> _generateRings(Color baseColor) {
     final rnd = math.Random(42);
+    final isPearl = baseColor.value == const Color(0xFFEBC072).value;
     return [
       _RingSpec(
         radiusFactor: 0.54 + rnd.nextDouble() * 0.012, // inner ring around text
-        color: _ringTint.withOpacity(0.16), // more visible
+        color: baseColor.withOpacity(isPearl ? 0.82 : 0.24), // more visible
         segments: _buildSegments(rnd, minSweep: 16, maxSweep: 32, gap: 14),
         clockwise: true,
-        strokeBase: 0.68,
+        strokeBase: 0.82,
       ),
       _RingSpec(
         radiusFactor: 0.72 + rnd.nextDouble() * 0.016, // tighter gap from ring 1
-        color: _ringTint.withOpacity(0.14),
+        color: baseColor.withOpacity(isPearl ? 0.76 : 0.24),
         segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 18),
         clockwise: false,
-        strokeBase: 0.6,
+        strokeBase: 0.74,
       ),
       _RingSpec(
         radiusFactor: 1.02 + rnd.nextDouble() * 0.018, // bigger jump for airy feel
-        color: _ringTint.withOpacity(0.12),
+        color: baseColor.withOpacity(isPearl ? 0.68 : 0.2),
         segments: _buildSegments(rnd, minSweep: 12, maxSweep: 26, gap: 22),
         clockwise: true,
-        strokeBase: 0.58,
+        strokeBase: 0.7,
       ),
       _RingSpec(
         radiusFactor: 1.30 + rnd.nextDouble() * 0.02, // uneven spacing
-        color: _ringTint.withOpacity(0.1),
+        color: baseColor.withOpacity(isPearl ? 0.58 : 0.16),
         segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 26),
         clockwise: false,
-        strokeBase: 0.52,
+        strokeBase: 0.62,
       ),
       _RingSpec(
         radiusFactor: 1.70 + rnd.nextDouble() * 0.02, // far outer ring, very airy
-        color: _ringTint.withOpacity(0.08), // still subtle but visible
+        color: baseColor.withOpacity(isPearl ? 0.5 : 0.14), // still subtle but visible
         segments: _buildSegments(rnd, minSweep: 16, maxSweep: 30, gap: 32),
         clockwise: true,
-        strokeBase: 0.5,
+        strokeBase: 0.58,
       ),
     ];
   }
@@ -448,8 +474,8 @@ class _CompassBackdropState extends State<CompassBackdrop>
     int pieces = 0;
     while (angle < 360 && pieces < 2) {
       final sweep = minSweep + rnd.nextDouble() * (maxSweep - minSweep);
-      final stroke = 0.9 + rnd.nextDouble() * 0.9;
-      final opacity = 0.52 + rnd.nextDouble() * 0.24; // segment alpha; final alpha set in painter
+      final stroke = 1.1 + rnd.nextDouble() * 0.9;
+      final opacity = 0.62 + rnd.nextDouble() * 0.2; // segment alpha; final alpha set in painter
       segments.add(_ArcSegment(
         startDeg: angle,
         sweepDeg: sweep.clamp(120, 240),
@@ -492,7 +518,10 @@ class _CompassBackdropState extends State<CompassBackdrop>
           if (widget.showMarker)
             Positioned.fill(
               child: CustomPaint(
-                painter: _NorthMarkerPainter(heading: widget.heading),
+                painter: _NorthMarkerPainter(
+                  heading: widget.heading,
+                  color: widget.markerColor,
+                ),
               ),
             ),
         ],
@@ -583,15 +612,16 @@ class _RingsPainter extends CustomPainter {
 }
 
 class _NorthMarkerPainter extends CustomPainter {
-  _NorthMarkerPainter({required this.heading});
+  _NorthMarkerPainter({required this.heading, required this.color});
 
   final double heading;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2;
-    final markerColor = const Color(0xFFFF4B4B);
+    final markerColor = color;
     final angleRad = (-heading - 90) * math.pi / 180;
 
     final dotCenter = center + Offset.fromDirection(angleRad, radius * 1.03);
@@ -626,6 +656,10 @@ class CompassReadout extends StatelessWidget {
     final shortest = MediaQuery.of(context).size.shortestSide;
     final baseSize = shortest * 0.36 * skin.letterScale;
     final degreeSize = baseSize * 0.25;
+    final degreeColor = skin.degreeColor ??
+        (skin.prefersLightContent
+            ? Colors.black.withOpacity(0.75)
+            : _warmGrey);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -653,6 +687,8 @@ class CompassReadout extends StatelessWidget {
             label: direction,
             skin: skin,
             fontSize: baseSize,
+            colorOverride:
+                skin.id == 'pearl' ? const Color(0xFFEAC978) : null,
           ),
         ),
         if (degrees != null) const SizedBox(height: 4),
@@ -663,13 +699,14 @@ class CompassReadout extends StatelessWidget {
               opacity: animation,
               child: child,
             ),
-            child: PremiumDegreeLabel(
-              key: ValueKey<int>(degrees!.round()),
-              degrees: degrees!,
-              skin: skin,
-              fontSize: degreeSize,
-            ),
+          child: PremiumDegreeLabel(
+            key: ValueKey<int>(degrees!.round()),
+            degrees: degrees!,
+            skin: skin,
+            fontSize: degreeSize,
+            colorOverride: degreeColor,
           ),
+        ),
       ],
     );
   }
@@ -681,11 +718,13 @@ class PremiumLetterText extends StatelessWidget {
     required this.label,
     required this.skin,
     required this.fontSize,
+    this.colorOverride,
   });
 
   final String label;
   final CompassSkin skin;
   final double fontSize;
+  final Color? colorOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -701,7 +740,8 @@ class PremiumLetterText extends StatelessWidget {
         ),
         ...skin.textShadows,
       ],
-      color: skin.letterGradient == null ? _warmLetter : Colors.white,
+      color: colorOverride ??
+          (skin.letterGradient == null ? skin.letterColor : Colors.white),
     );
 
     Widget textWidget;
@@ -757,7 +797,12 @@ class PremiumLetterText extends StatelessWidget {
 
     Widget layeredText = textWidget;
 
-    if (skin.enableInnerHighlight && skin.innerHighlightOpacity > 0) {
+    // Keep pearl letters bright; skip extra dark overlays/highlights
+    final skipOverlays = skin.id == 'pearl';
+
+    if (!skipOverlays &&
+        skin.enableInnerHighlight &&
+        skin.innerHighlightOpacity > 0) {
       layeredText = Stack(
         alignment: Alignment.center,
         children: [
@@ -787,29 +832,31 @@ class PremiumLetterText extends StatelessWidget {
       );
     }
 
-    layeredText = Stack(
-      alignment: Alignment.center,
-      children: [
-        layeredText,
-        IgnorePointer(
-          child: ShaderMask(
-            shaderCallback: (rect) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Colors.black54],
-            ).createShader(rect),
-            blendMode: BlendMode.srcATop,
-            child: Text(
-              label,
-              style: style.copyWith(
-                color: Colors.black.withOpacity(0.22),
-                shadows: const [],
+    if (!skipOverlays) {
+      layeredText = Stack(
+        alignment: Alignment.center,
+        children: [
+          layeredText,
+          IgnorePointer(
+            child: ShaderMask(
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black54],
+              ).createShader(rect),
+              blendMode: BlendMode.srcATop,
+              child: Text(
+                label,
+                style: style.copyWith(
+                  color: Colors.black.withOpacity(0.22),
+                  shadows: const [],
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    }
 
     return layeredText;
   }
@@ -821,11 +868,13 @@ class PremiumDegreeLabel extends StatelessWidget {
     required this.degrees,
     required this.skin,
     required this.fontSize,
+    this.colorOverride,
   });
 
   final double degrees;
   final CompassSkin skin;
   final double fontSize;
+  final Color? colorOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -835,9 +884,10 @@ class PremiumDegreeLabel extends StatelessWidget {
         fontSize: fontSize,
         fontWeight: FontWeight.w500,
         letterSpacing: 3.5,
-        color: skin.prefersLightContent
-            ? Colors.black.withOpacity(0.75)
-            : _warmGrey,
+        color: colorOverride ??
+            (skin.prefersLightContent
+                ? Colors.black.withOpacity(0.75)
+                : _warmGrey),
         shadows: [
           Shadow(
             color: Colors.black.withOpacity(0.45),
@@ -1782,6 +1832,7 @@ class CompassSkin {
     this.enableInnerHighlight = false,
     this.innerHighlightColor = Colors.white,
     this.innerHighlightOpacity = 0.3,
+    this.degreeColor,
   });
 
   final String id;
@@ -1809,6 +1860,7 @@ class CompassSkin {
   final bool enableInnerHighlight;
   final Color innerHighlightColor;
   final double innerHighlightOpacity;
+  final Color? degreeColor;
 }
 
 final List<CompassSkin> kCompassSkins = [
@@ -1856,7 +1908,7 @@ final List<CompassSkin> kCompassSkins = [
     isPremium: true,
     backgroundColor: const Color(0xFF0B0F14),
     backgroundAsset: 'assets/backgrounds/Slate_BG.jpg',
-    backgroundOverlay: const Color(0xFF000000).withOpacity(0.28),
+    backgroundOverlay: null,
     backgroundScale: 1.0,
     backgroundShadows: [
       BoxShadow(
@@ -1914,30 +1966,28 @@ final List<CompassSkin> kCompassSkins = [
     name: 'Pearl',
     category: SkinCategory.epic,
     isPremium: true,
-    backgroundColor: const Color(0xFFF4F6F9),
+    backgroundColor: const Color(0xFFF5F0E7),
     backgroundGradient: const LinearGradient(
-      colors: [Color(0xFFFFFFFF), Color(0xFFE8EFF6)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
+      colors: [Color(0xFFF5F0E7), Color(0xFFF6EFE6)],
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
     ),
-    letterColor: const Color(0xFF2F3C4A),
-    letterGradient: const LinearGradient(
-      colors: [Color(0xFFFFFFFF), Color(0xFFD7E0EA)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ),
+    backgroundAsset: null,
+    backgroundOverlay: null,
+    letterColor: const Color(0xFFEAC978),
+    degreeColor: const Color(0xFF524F34),
     textShadows: [
       Shadow(
-        color: Colors.black.withOpacity(0.15),
-        blurRadius: 10,
-        offset: const Offset(0, 6),
+        color: Colors.black.withOpacity(0.08),
+        blurRadius: 8,
+        offset: const Offset(0, 4),
       ),
     ],
     letterSpacing: 3,
-    textureOpacity: 0.08,
+    textureOpacity: 0.0,
     prefersLightContent: true,
     enableInnerHighlight: true,
-    innerHighlightOpacity: 0.3,
+    innerHighlightOpacity: 0.18,
   ),
   CompassSkin(
     id: 'carbon',
