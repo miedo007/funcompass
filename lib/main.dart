@@ -1043,8 +1043,7 @@ class CompassSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<CompassSettings>();
-    final previewSkins =
-        settings.skins.length > 4 ? settings.skins.take(4).toList() : settings.skins;
+    final previewSkins = settings.skins;
 
     return FractionallySizedBox(
       heightFactor: 0.92,
@@ -1068,19 +1067,87 @@ class CompassSettingsSheet extends StatelessWidget {
             const SizedBox(height: 20),
             Expanded(
               child: ListView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF4A5568), Color(0xFF2B3040)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white24, width: 1),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.35),
+                          blurRadius: 20,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.stars_rounded, color: Colors.white, size: 24),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Get Compass+',
+                              style: _bodyTextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              'Unlock all features & support our work',
+                              style: _bodyTextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white.withOpacity(0.8),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        SizedBox(
+                          height: 36,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              minimumSize: const Size(0, 36),
+                            ),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SubscriptionPage(),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              'Upgrade',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   SectionHeader(title: 'Skins Gallery'),
                   GridView.builder(
                     itemCount: previewSkins.length,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.9,
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.85,
                     ),
                     itemBuilder: (context, index) {
                       final skin = previewSkins[index];
@@ -1096,20 +1163,7 @@ class CompassSettingsSheet extends StatelessWidget {
                       );
                     },
                   ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SkinsGalleryPage(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.grid_view_rounded),
-                    label: const Text('See all skins'),
-                  ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   SectionHeader(title: 'Behavior'),
                   ToggleTile(
                     title: 'Sound (Compass+)',
@@ -1232,6 +1286,20 @@ class SkinPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderColor =
         selected ? Colors.white : Colors.white.withOpacity(0.15);
+    final rarityColor = () {
+      switch (skin.category) {
+        case SkinCategory.common:
+          return Colors.grey;
+        case SkinCategory.rare:
+          return Colors.lightBlueAccent;
+        case SkinCategory.epic:
+          return Colors.purpleAccent;
+        case SkinCategory.legendary:
+          return Colors.orangeAccent;
+        default:
+          return Colors.white70;
+      }
+    }();
 
     return GestureDetector(
       onTap: () {
@@ -1247,64 +1315,66 @@ class SkinPreviewCard extends StatelessWidget {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          gradient: skin.backgroundGradient,
-          color: skin.backgroundColor,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: borderColor, width: selected ? 2 : 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.max,
           children: [
+            Expanded(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: skin.backgroundGradient,
+                    color: skin.backgroundColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: borderColor, width: selected ? 2 : 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.35),
+                        blurRadius: 16,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: locked
+                      ? Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.4),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.lock_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
             Text(
               skin.name,
               style: _bodyTextStyle(
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
-                fontSize: 14,
+                fontSize: 12,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              skin.category.label,
+              style: _bodyTextStyle(
+                color: rarityColor,
+                letterSpacing: 1.3,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const Spacer(),
-            Align(
-              alignment: Alignment.center,
-              child: Text(
-                'NE',
-                style: _displayTextStyle(
-                  color: skin.prefersLightContent
-                      ? Colors.black.withOpacity(0.8)
-                      : Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: skin.letterSpacing,
-                  shadows: skin.textShadows,
-                ),
-              ),
-            ),
-            const Spacer(),
-            Row(
-              children: [
-                Text(
-                  skin.category.label,
-                  style: _bodyTextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    letterSpacing: 2,
-                    fontSize: 10,
-                  ),
-                ),
-                const Spacer(),
-                if (locked) const Icon(Icons.lock_outline, size: 16),
-                if (!locked && selected)
-                  const Icon(Icons.check_rounded, size: 18),
-              ],
-            ),
+            const SizedBox(height: 2),
           ],
         ),
       ),
