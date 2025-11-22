@@ -7,9 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _displayFontFamily = '.SF Pro Display';
 const _textFontFamily = '.SF Pro Text';
+
+const _termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const _privacyUrl = 'https://docs.google.com/document/d/1GGduvRVdPEk4ASX04e5As3OERoDEkq9NyKAhaqj2nJg/edit?tab=t.0#heading=h.7rikaxfdbgfd';
 const _warmLetter = Color(0xFFE7DFD0);
 const _warmGrey = Color(0xFFC9C4B6);
 const _bgTop = Color(0xFF172234);
@@ -113,6 +117,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   @override
   void initState() {
     super.initState();
+
+    // Precache skin background images during splash to avoid lag later
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      precacheImage(const AssetImage('assets/backgrounds/Slate_BG.jpg'), context);
+      precacheImage(const AssetImage('assets/backgrounds/Carbon.jpg'), context);
+    });
 
     // Fall animation (0.1s -> 0.45s = 350ms)
     _fallController = AnimationController(
@@ -405,6 +415,34 @@ class _CompassHomePageState extends State<CompassHomePage> with TickerProviderSt
     Future.delayed(const Duration(milliseconds: 5000), () {
       if (mounted) _startDotFall();
     });
+
+    // Pre-warm the settings sheet by briefly opening/closing it invisibly
+    // This pre-builds the widget tree so first tap is instant
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) _prewarmSettingsSheet();
+    });
+  }
+
+  Future<void> _prewarmSettingsSheet() async {
+    // Show the sheet with zero duration and immediately pop it
+    // This builds the widget tree once, caching it for future opens
+    final navigator = Navigator.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      barrierColor: Colors.transparent, // Invisible barrier
+      builder: (_) => const Opacity(
+        opacity: 0, // Invisible sheet
+        child: CompassSettingsSheet(),
+      ),
+    ).then((_) {});
+    // Pop immediately after showing
+    await Future.delayed(const Duration(milliseconds: 50));
+    if (mounted && navigator.canPop()) {
+      navigator.pop();
+    }
   }
 
   void _setupDotAnimations() {
@@ -1871,21 +1909,44 @@ class CompassSettingsSheet extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 12),
-                  SupportRow(
-                    onSupport: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Support: hello@funcompass.app'),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        // TODO: Implement in-app review or App Store redirect
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Opening App Store...'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.star_border_rounded),
+                      label: Text(
+                        'Rate app',
+                        style: _bodyTextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () => launchUrl(Uri.parse(_privacyUrl)),
+                        child: Text(
+                          'Privacy Policy',
+                          style: _bodyTextStyle(color: Colors.white60),
                         ),
-                      );
-                    },
-                    onRate: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Opening App Store listing...'),
+                      ),
+                      const SizedBox(width: 16),
+                      TextButton(
+                        onPressed: () => launchUrl(Uri.parse(_termsUrl)),
+                        child: Text(
+                          'Terms of Use',
+                          style: _bodyTextStyle(color: Colors.white60),
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 40),
                 ],
@@ -2218,13 +2279,13 @@ class _CompassSubscriptionCardState extends State<CompassSubscriptionCard>
               children: [
                 Container(
                   padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
                       colors: [Color(0xFFFFFFFF), Color(0xFFF7F7F9)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -2445,46 +2506,6 @@ class WidgetPreviewTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class SupportRow extends StatelessWidget {
-  const SupportRow({
-    super.key,
-    required this.onSupport,
-    required this.onRate,
-  });
-
-  final VoidCallback onSupport;
-  final VoidCallback onRate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: onSupport,
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: Text(
-              'Support',
-              style: _bodyTextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: onRate,
-            icon: const Icon(Icons.star_border_rounded),
-            label: Text(
-              'Rate app',
-              style: _bodyTextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -2726,12 +2747,12 @@ class SubscriptionPage extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   TextButton(
-                    onPressed: () {},
+                    onPressed: () => launchUrl(Uri.parse(_privacyUrl)),
                     child: const Text('Privacy'),
                   ),
                   const SizedBox(width: 12),
                   TextButton(
-                    onPressed: () {},
+                    onPressed: () => launchUrl(Uri.parse(_termsUrl)),
                     child: const Text('Terms'),
                   ),
                 ],
@@ -2825,19 +2846,9 @@ class SkinTextureOverlay extends StatelessWidget {
 }
 
 class CompassSettings extends ChangeNotifier {
-  final List<CompassSkin> _skins = List.unmodifiable(kCompassSkins);
-
-  CompassSkin _activeSkin = kCompassSkins.first;
-  bool _soundEnabled = true;
-  bool _hapticsEnabled = true;
-  bool _showDegrees = true;
-  bool _minimalMode = false;
-  bool _showDot = true;
-  SubscriptionTier _tier = SubscriptionTier.free;
-
-  List<CompassSkin> get skins {
-    // Sort by rarity: common → rare → epic → legendary
-    final sorted = List<CompassSkin>.from(_skins);
+  CompassSettings() {
+    // Pre-sort skins once at construction (cached)
+    final sorted = List<CompassSkin>.from(kCompassSkins);
     sorted.sort((a, b) {
       const order = {
         SkinCategory.common: 0,
@@ -2849,8 +2860,20 @@ class CompassSettings extends ChangeNotifier {
       };
       return (order[a.category] ?? 99).compareTo(order[b.category] ?? 99);
     });
-    return sorted;
+    _sortedSkins = List.unmodifiable(sorted);
   }
+
+  late final List<CompassSkin> _sortedSkins;
+
+  CompassSkin _activeSkin = kCompassSkins.first;
+  bool _soundEnabled = true;
+  bool _hapticsEnabled = true;
+  bool _showDegrees = true;
+  bool _minimalMode = false;
+  bool _showDot = true;
+  SubscriptionTier _tier = SubscriptionTier.free;
+
+  List<CompassSkin> get skins => _sortedSkins;
   CompassSkin get activeSkin => _activeSkin;
   bool get soundEnabled => _soundEnabled;
   bool get hapticsEnabled => _hapticsEnabled;
