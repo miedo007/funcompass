@@ -1037,17 +1037,16 @@ class ActiveSkinBadge extends StatelessWidget {
                 ),
                 const Spacer(),
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 22,
+                  height: 22,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                    color: const Color(0xFFE53935),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.6),
+                      width: 1.5,
                     ),
-                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.circle, color: Colors.white, size: 14),
                 ),
               ],
             ),
@@ -1424,7 +1423,7 @@ class CompassSubscriptionCard extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Column(
@@ -1451,17 +1450,16 @@ class CompassSubscriptionCard extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 22,
+                    height: 22,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                      color: const Color(0xFFE53935),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.6),
+                        width: 1.5,
                       ),
-                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.circle, color: Colors.white, size: 14),
                   ),
                 ],
               ),
@@ -1761,7 +1759,7 @@ class SubscriptionPage extends StatelessWidget {
                   border: Border.all(color: Colors.white24),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Column(
@@ -1788,17 +1786,16 @@ class SubscriptionPage extends StatelessWidget {
                       ),
                     ),
                     Container(
-                      width: 46,
-                      height: 46,
+                      width: 24,
+                      height: 24,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                        color: const Color(0xFFE53935),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.6),
+                          width: 1.5,
                         ),
-                        borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(Icons.circle, color: Colors.white, size: 16),
                     ),
                   ],
                 ),
