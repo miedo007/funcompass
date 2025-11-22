@@ -487,10 +487,10 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
                     : _warmLetter.withOpacity(0.92);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: skin.backgroundColor,
       body: AnimatedContainer(
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
         decoration: BoxDecoration(
           gradient: skin.backgroundGradient,
           color: skin.backgroundGradient == null ? skin.backgroundColor : null,
@@ -566,6 +566,7 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
                                   : skin.id == 'indigo'
                                       ? const Color(0xFF5A5FA2)
                                       : _ringTint,
+                  skinId: skin.id,
                   playCalibration: true,
                   onCalibrationComplete: () {
                     // Reveal the direction letters after calibration
@@ -691,6 +692,7 @@ class CompassBackdrop extends StatefulWidget {
     this.showMarker = true,
     this.markerColor = const Color(0xFFFF4B4B),
     this.ringColor = _ringTint,
+    this.skinId = 'default',
     this.playCalibration = false,
     this.onCalibrationComplete,
   });
@@ -700,6 +702,7 @@ class CompassBackdrop extends StatefulWidget {
   final bool showMarker;
   final Color markerColor;
   final Color ringColor;
+  final String skinId;
   final bool playCalibration;
   final VoidCallback? onCalibrationComplete;
 
@@ -717,6 +720,7 @@ class _CompassBackdropState extends State<CompassBackdrop>
   late Animation<double> _calibrationSpinAnimation;
   late Animation<double> _calibrationOpacityAnimation;
   bool _calibrationPlayed = false;
+  bool _skipFadeIn = false; // Skip fade-in during skin change replays
 
   @override
   void initState() {
@@ -730,10 +734,10 @@ class _CompassBackdropState extends State<CompassBackdrop>
       AnimationController(vsync: this, duration: const Duration(seconds: 96)),
     ];
 
-    // Calibration spin animation (smooth 4 second spin)
+    // Calibration spin animation (smooth 6 second spin)
     _calibrationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4000),
+      duration: const Duration(milliseconds: 6000),
     );
 
     // Smooth continuous spin that gradually slows down
@@ -777,17 +781,22 @@ class _CompassBackdropState extends State<CompassBackdrop>
     _controllers[4].repeat();
   }
 
+  bool _listenerAdded = false;
+
   Future<void> _startCalibration() async {
     if (_calibrationPlayed) return;
     _calibrationPlayed = true;
 
     // Start normal rotation early (at 70% through calibration)
     // so it blends smoothly with the slowing calibration spin
-    _calibrationController.addListener(() {
-      if (_calibrationController.value >= 0.7 && !_controllers[0].isAnimating) {
-        _startNormalRotation();
-      }
-    });
+    if (!_listenerAdded) {
+      _listenerAdded = true;
+      _calibrationController.addListener(() {
+        if (_calibrationController.value >= 0.7 && !_controllers[0].isAnimating) {
+          _startNormalRotation();
+        }
+      });
+    }
 
     // Run calibration animation
     await _calibrationController.forward();
@@ -796,13 +805,44 @@ class _CompassBackdropState extends State<CompassBackdrop>
     widget.onCalibrationComplete?.call();
   }
 
+  /// Replay the calibration spin animation (called when skin changes)
+  void replayCalibration() {
+    // Reset calibration state
+    _calibrationPlayed = false;
+    _skipFadeIn = true; // Keep rings visible during replay
+
+    // Reset the calibration controller
+    _calibrationController.reset();
+
+    // Stop normal rotation temporarily
+    for (final c in _controllers) {
+      c.stop();
+      c.value = 0;
+    }
+
+    // Start calibration again after a frame to ensure state is updated
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _startCalibration();
+      }
+    });
+  }
+
   @override
   void didUpdateWidget(covariant CompassBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Update rings if color changed
     if (oldWidget.ringColor != widget.ringColor) {
       setState(() {
         _rings = _generateRings(widget.ringColor);
       });
+    }
+    // Replay calibration when skin changes (by ID, not just color)
+    if (oldWidget.skinId != widget.skinId) {
+      setState(() {
+        _rings = _generateRings(widget.ringColor);
+      });
+      replayCalibration();
     }
   }
 
@@ -947,8 +987,10 @@ class _CompassBackdropState extends State<CompassBackdrop>
                 final calibrationRotation = calibrationSpin * (i.isEven ? 1.0 : -1.0);
                 rotations.add(normalRotation + calibrationRotation);
               }
+              // Use full opacity during skin change replays, otherwise use animated opacity
+              final opacity = _skipFadeIn ? 1.0 : _calibrationOpacityAnimation.value.clamp(0.0, 1.0);
               return Opacity(
-                opacity: _calibrationOpacityAnimation.value.clamp(0.0, 1.0),
+                opacity: opacity,
                 child: CustomPaint(
                   size: Size.square(widget.size),
                   painter: _RingsPainter(
@@ -1503,7 +1545,10 @@ class CompassSettingsSheet extends StatelessWidget {
                         selected: skin.id == settings.activeSkin.id,
                         locked: locked,
                         onTap: () {
+                          if (locked) return;
                           settings.selectSkin(skin);
+                          // Close settings sheet to show compass with new skin
+                          Navigator.of(context).pop();
                         },
                       );
                     },
@@ -2056,7 +2101,12 @@ class SkinsGalleryPage extends StatelessWidget {
             skin: skin,
             selected: skin.id == settings.activeSkin.id,
             locked: locked,
-            onTap: () => settings.selectSkin(skin),
+            onTap: () {
+              if (locked) return;
+              settings.selectSkin(skin);
+              // Go back to compass to show new skin with animation
+              Navigator.of(context).pop();
+            },
           );
         },
       ),
@@ -2532,7 +2582,7 @@ final List<CompassSkin> kCompassSkins = [
   CompassSkin(
     id: 'graphite',
     name: 'Graphite',
-    category: SkinCategory.rare,
+    category: SkinCategory.epic,
     isPremium: true,
     backgroundColor: const Color(0xFF0E1115),
     backgroundGradient: const RadialGradient(
@@ -2686,7 +2736,7 @@ final List<CompassSkin> kCompassSkins = [
   CompassSkin(
     id: 'carbon',
     name: 'Carbon',
-    category: SkinCategory.epic,
+    category: SkinCategory.legendary,
     isPremium: true,
     backgroundColor: const Color(0xFF0C0C0C),
     backgroundAsset: 'assets/backgrounds/Carbon.jpg',
@@ -2709,7 +2759,7 @@ final List<CompassSkin> kCompassSkins = [
   CompassSkin(
     id: 'ice-glass',
     name: 'Ice Glass',
-    category: SkinCategory.legendary,
+    category: SkinCategory.rare,
     isPremium: true,
     backgroundColor: const Color(0xFFF5FAFD),
     backgroundGradient: const RadialGradient(
