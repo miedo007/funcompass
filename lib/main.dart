@@ -1069,75 +1069,18 @@ class CompassSettingsSheet extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF4A5568), Color(0xFF2B3040)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white24, width: 1),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.35),
-                          blurRadius: 20,
-                          offset: const Offset(0, 12),
+                  CompassSubscriptionCard(
+                    title: '(FUN) Compass+',
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SubscriptionPage(),
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.stars_rounded, color: Colors.white, size: 24),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Get Compass+',
-                              style: _bodyTextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                            Text(
-                              'Unlock all features & support our work',
-                              style: _bodyTextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white.withOpacity(0.8),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Spacer(),
-                        SizedBox(
-                          height: 36,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              minimumSize: const Size(0, 36),
-                            ),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const SubscriptionPage(),
-                                ),
-                              );
-                            },
-                            child: const Text(
-                              'Upgrade',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
+                    hasPremium: settings.hasPremiumAccess,
                   ),
+                  const SizedBox(height: 24),
                   SectionHeader(title: 'Skins Gallery'),
                   GridView.builder(
                     itemCount: previewSkins.length,
@@ -1197,19 +1140,7 @@ class CompassSettingsSheet extends StatelessWidget {
                         ? settings.toggleMinimalMode
                         : null,
                   ),
-                  const SizedBox(height: 32),
-                  SectionHeader(title: 'SUPER!FUN Compass+'),
-                  CompassSubscriptionCard(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const SubscriptionPage(),
-                        ),
-                      );
-                    },
-                    hasPremium: settings.hasPremiumAccess,
-                  ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   SectionHeader(title: 'Widgets & Support'),
                   WidgetPreviewTile(
                     onConfigure: () {
@@ -1417,10 +1348,12 @@ class ToggleTile extends StatelessWidget {
 class CompassSubscriptionCard extends StatelessWidget {
   const CompassSubscriptionCard({
     super.key,
+    this.title = 'Compass+',
     required this.onTap,
     required this.hasPremium,
   });
 
+  final String title;
   final VoidCallback onTap;
   final bool hasPremium;
 
@@ -1443,11 +1376,13 @@ class CompassSubscriptionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Compass+',
+              title,
               style: _bodyTextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             Text(
-              hasPremium ? 'All perks active' : 'Unlock every skin & gesture',
+              hasPremium
+                  ? 'All perks active'
+                  : 'Unlock all features & support our work',
               style: _bodyTextStyle(fontWeight: FontWeight.w500, color: Colors.white70),
             ),
             const SizedBox(height: 16),
@@ -1456,9 +1391,11 @@ class CompassSubscriptionCard extends StatelessWidget {
               runSpacing: 8,
               children: const [
                 FeatureChip(label: 'All skins'),
-                FeatureChip(label: 'Custom haptics'),
-                FeatureChip(label: 'Premium motion'),
-                FeatureChip(label: 'Zero ads'),
+                FeatureChip(label: 'Haptics'),
+                FeatureChip(label: 'Degrees'),
+                FeatureChip(label: 'North Dot'),
+                FeatureChip(label: 'Minimal view'),
+                FeatureChip(label: 'Widgets'),
               ],
             ),
             const SizedBox(height: 16),
