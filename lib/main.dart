@@ -349,18 +349,36 @@ class CompassHomePage extends StatefulWidget {
   State<CompassHomePage> createState() => _CompassHomePageState();
 }
 
-class _CompassHomePageState extends State<CompassHomePage> {
+class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProviderStateMixin {
   StreamSubscription<CompassEvent>? _headingSubscription;
   Timer? _fallbackTimer;
   double? _heading;
   double _simulatedHeading = 12;
-  String _direction = '--';
+  String _direction = 'N';
   String? _lastDirection;
+  bool _hasFirstReading = false;
+
+  late AnimationController _revealController;
+  late Animation<double> _revealAnimation;
 
   @override
   void initState() {
     super.initState();
-    _listenForHeading();
+
+    // Setup reveal animation for compass readout
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _revealAnimation = CurvedAnimation(
+      parent: _revealController,
+      curve: Curves.easeOut,
+    );
+
+    // Delay heading listener to let the page render first
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) _listenForHeading();
+    });
   }
 
   void _listenForHeading() {
@@ -399,6 +417,12 @@ class _CompassHomePageState extends State<CompassHomePage> {
       _direction = nextDirection;
     });
 
+    // Trigger reveal animation on first reading
+    if (!_hasFirstReading) {
+      _hasFirstReading = true;
+      _revealController.forward();
+    }
+
     if (changed) {
       _lastDirection = nextDirection;
       await _triggerFeedback(nextDirection);
@@ -423,6 +447,7 @@ class _CompassHomePageState extends State<CompassHomePage> {
   void dispose() {
     _headingSubscription?.cancel();
     _fallbackTimer?.cancel();
+    _revealController.dispose();
     super.dispose();
   }
 
@@ -546,10 +571,22 @@ class _CompassHomePageState extends State<CompassHomePage> {
                 children: [
                   Align(
                     alignment: Alignment.center,
-                    child: CompassReadout(
-                      direction: _direction,
-                      degrees: settings.showDegrees ? _heading : null,
-                      skin: skin,
+                    child: AnimatedBuilder(
+                      animation: _revealAnimation,
+                      builder: (context, child) {
+                        return Opacity(
+                          opacity: _revealAnimation.value,
+                          child: Transform.scale(
+                            scale: 0.85 + (_revealAnimation.value * 0.15),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: CompassReadout(
+                        direction: _direction,
+                        degrees: settings.showDegrees ? _heading : null,
+                        skin: skin,
+                      ),
                     ),
                   ),
                   if (minimalActive)
