@@ -1104,7 +1104,7 @@ class CompassSettingsSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 children: [
                   CompassSubscriptionCard(
-                    title: '(FUN) Compass+',
+                    title: '(fun) Compass+',
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -1382,7 +1382,7 @@ class ToggleTile extends StatelessWidget {
 class CompassSubscriptionCard extends StatelessWidget {
   const CompassSubscriptionCard({
     super.key,
-    this.title = 'Compass+',
+    this.title = '(fun) Compass+',
     required this.onTap,
     required this.hasPremium,
   });
@@ -1666,76 +1666,196 @@ class SubscriptionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<CompassSettings>();
+    final perks = const [
+      (Icons.palette_rounded, 'All skins', Colors.orange),
+      (Icons.vibration, 'Haptics', Colors.white),
+      (Icons.history_edu, 'Degrees', Colors.blue),
+      (Icons.circle, 'North Dot', Colors.amber),
+      (Icons.visibility_off, 'Minimal view', Colors.purple),
+      (Icons.widgets_outlined, 'Widgets', Colors.teal),
+      (Icons.block, 'No ads', Colors.red),
+    ];
+    final plans = [
+      (
+        label: 'Monthly',
+        price: '\$0.99 / month',
+        highlighted: false,
+        action: () {
+          settings.upgradeTo(SubscriptionTier.plus);
+        }
+      ),
+      (
+        label: 'Annual',
+        price: '\$5.99 / year',
+        highlighted: true,
+        action: () {
+          settings.upgradeTo(SubscriptionTier.plus);
+        }
+      ),
+      (
+        label: 'Lifetime',
+        price: '\$14.99 one-time',
+        highlighted: false,
+        action: () {
+          settings.upgradeTo(SubscriptionTier.lifetime);
+        }
+      ),
+    ];
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF090812), Color(0xFF1B1D3B)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            colors: [Color(0xFF020203), Color(0xFF0F111C)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
-              Text(
-                'SUPER!FUN Compass+',
-                style: _bodyTextStyle(fontSize: 28, fontWeight: FontWeight.w700),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                'All skins, cinematic transitions, custom haptics, and absolutely no ads.',
-                style: _bodyTextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white70,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFFFFF), Color(0xFFF3F3F5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '(fun) Compass+',
+                            style: _bodyTextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Unlock all features & support our work.',
+                            style: _bodyTextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(Icons.favorite_rounded, color: Colors.white),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 32),
-              PlanCard(
-                label: 'Annual',
-                price: '\$9.99 / year',
-                description: 'Best value. Includes a 3-day trial.',
-                highlighted: true,
-                onTap: () {
-                  settings.upgradeTo(SubscriptionTier.plus);
-                  Navigator.of(context).pop();
-                },
-              ),
-              PlanCard(
-                label: 'Monthly',
-                price: '\$0.99 / month',
-                description: 'Flexible access to every skin.',
-                onTap: () {
-                  settings.upgradeTo(SubscriptionTier.plus);
-                  Navigator.of(context).pop();
-                },
-              ),
-              PlanCard(
-                label: 'Lifetime',
-                price: '\$18.99 one-time',
-                description: 'Own the whole experience forever.',
-                onTap: () {
-                  settings.upgradeTo(SubscriptionTier.lifetime);
-                  Navigator.of(context).pop();
-                },
-              ),
-              const SizedBox(height: 24),
-              TextButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Purchases restored.'),
+              const SizedBox(height: 28),
+              ...perks.map((perk) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(perk.$1,
+                              color: perk.$3,
+                              size: 18),
+                        ),
+                        const SizedBox(width: 16),
+                        SizedBox(
+                          width: 120,
+                          child: Text(
+                            perk.$2,
+                            style: _bodyTextStyle(fontSize: 15),
+                          ),
+                        ),
+                      ],
                     ),
-                  );
+                  )),
+              const SizedBox(height: 28),
+              for (final plan in plans)
+                PlanCard(
+                  label: plan.label,
+                  price: plan.price,
+                  highlighted: plan.highlighted,
+                  onTap: () {
+                    plan.action();
+                    Navigator.of(context).pop();
+                  },
+                ),
+              const SizedBox(height: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 48),
+                ),
+                onPressed: () {
+                  settings.upgradeTo(SubscriptionTier.plus);
+                  Navigator.of(context).pop();
                 },
-                child: const Text('Restore purchases'),
+                child: Text('Get Now', style: _bodyTextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.black)),
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Free tier keeps a basic skin, degrees, and friendly animations. Upgrade anytime from settings.',
-                style: _bodyTextStyle(color: Colors.white60, fontWeight: FontWeight.w500),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Purchases restored.'),
+                        ),
+                      );
+                    },
+                    child: const Text('Restore'),
+                  ),
+                  const SizedBox(width: 12),
+                  TextButton(
+                    onPressed: () {},
+                    child: const Text('Privacy'),
+                  ),
+                  const SizedBox(width: 12),
+                  TextButton(
+                    onPressed: () {},
+                    child: const Text('Terms'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1750,14 +1870,12 @@ class PlanCard extends StatelessWidget {
     super.key,
     required this.label,
     required this.price,
-    required this.description,
     required this.onTap,
     this.highlighted = false,
   });
 
   final String label;
   final String price;
-  final String description;
   final VoidCallback onTap;
   final bool highlighted;
 
@@ -1766,8 +1884,8 @@ class PlanCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(20),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
           gradient: highlighted
               ? const LinearGradient(
@@ -1783,25 +1901,16 @@ class PlanCard extends StatelessWidget {
             width: 1.2,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               label,
-              style: _bodyTextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: _bodyTextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 4),
             Text(
               price,
-              style: _bodyTextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              description,
-              style: _bodyTextStyle(
-                fontWeight: FontWeight.w500,
-                color: Colors.white.withOpacity(0.8),
-              ),
+              style: _bodyTextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ],
         ),
