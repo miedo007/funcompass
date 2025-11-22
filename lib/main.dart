@@ -197,9 +197,11 @@ class _CompassHomePageState extends State<CompassHomePage> {
         ? const Color(0xFF524F34)
         : skin.id == 'ice-glass'
             ? const Color(0xFF8393A0)
-            : skin.prefersLightContent
-                ? Colors.black87
-                : _warmLetter.withOpacity(0.92);
+            : skin.id == 'carbon'
+                ? const Color(0xFF737267)
+                : skin.prefersLightContent
+                    ? Colors.black87
+                    : _warmLetter.withOpacity(0.92);
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -263,12 +265,16 @@ class _CompassHomePageState extends State<CompassHomePage> {
                           ? skin.letterColor
                           : skin.id == 'ice-glass'
                               ? const Color(0xFFA6CFE5)
-                              : const Color(0xFFFF4B4B),
+                              : skin.id == 'carbon'
+                                  ? const Color(0xFFA1A094)
+                                  : const Color(0xFFFF4B4B),
                   ringColor: skin.id == 'pearl'
                       ? const Color(0xFFEBC072)
                       : skin.id == 'ice-glass'
                           ? const Color(0xFFD4D9E0)
-                      : _ringTint,
+                          : skin.id == 'carbon'
+                              ? const Color(0xFF777673)
+                          : _ringTint,
                 ),
               ),
             SafeArea(
@@ -699,18 +705,20 @@ class CompassReadout extends StatelessWidget {
               ),
             );
           },
-          child: PremiumLetterText(
-            key: ValueKey<String>(direction),
-            label: direction,
-            skin: skin,
-            fontSize: baseSize,
-            colorOverride: skin.id == 'pearl'
-                ? const Color(0xFFEAC978)
-                : skin.id == 'ice-glass'
-                    ? const Color(0xFF8393A0)
-                    : null,
+            child: PremiumLetterText(
+              key: ValueKey<String>(direction),
+              label: direction,
+              skin: skin,
+              fontSize: baseSize,
+              colorOverride: skin.id == 'pearl'
+                  ? const Color(0xFFEAC978)
+                  : skin.id == 'ice-glass'
+                      ? const Color(0xFF8393A0)
+                      : skin.id == 'carbon'
+                          ? const Color(0xFF737267)
+                          : null,
+            ),
           ),
-        ),
         if (degrees != null) const SizedBox(height: 4),
         if (degrees != null)
           AnimatedSwitcher(
@@ -1951,37 +1959,6 @@ final List<CompassSkin> kCompassSkins = [
     innerHighlightOpacity: 0.2,
   ),
   CompassSkin(
-    id: 'opal',
-    name: 'Opal',
-    category: SkinCategory.rare,
-    isPremium: true,
-    backgroundColor: const Color(0xFFF7F2EB),
-    backgroundGradient: const LinearGradient(
-      colors: [Color(0xFFFDFCFB), Color(0xFFE2D1C3)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    letterColor: const Color(0xFFFCFCFC),
-    letterGradient: const LinearGradient(
-      colors: [Color(0xFFFFFFFF), Color(0xFFCFC9BF)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ),
-    textShadows: [
-      Shadow(
-        color: Colors.black26,
-        blurRadius: 8,
-        offset: Offset.zero,
-      ),
-    ],
-    letterSpacing: 3,
-    rendering: CompassLetterRendering.glossy,
-    textureOpacity: 0.12,
-    prefersLightContent: true,
-    enableInnerHighlight: true,
-    innerHighlightOpacity: 0.4,
-  ),
-  CompassSkin(
     id: 'pearl',
     name: 'Pearl',
     category: SkinCategory.epic,
@@ -2014,24 +1991,23 @@ final List<CompassSkin> kCompassSkins = [
     name: 'Carbon',
     category: SkinCategory.epic,
     isPremium: true,
-    backgroundColor: const Color(0xFF0C1118),
-    backgroundGradient: const LinearGradient(
-      colors: [Color(0xFF0C1118), Color(0xFF1A232E)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-    ),
-    letterColor: const Color(0xFFE5E9EE),
+    backgroundColor: const Color(0xFF0C0C0C),
+    backgroundAsset: 'assets/backgrounds/Carbon.jpg',
+    backgroundScale: 1.0,
+    letterColor: const Color(0xFF737267),
+    degreeColor: const Color(0xFF737267),
     textShadows: [
       Shadow(
-        color: Colors.black.withOpacity(0.7),
-        blurRadius: 18,
-        offset: const Offset(0, 10),
+        color: Colors.black.withOpacity(0.55),
+        blurRadius: 14,
+        offset: const Offset(0, 8),
       ),
     ],
-    letterSpacing: 4,
-    textureOpacity: 0.12,
+    letterSpacing: 3,
+    textureOpacity: 0.0,
+    prefersLightContent: false,
     enableInnerHighlight: true,
-    innerHighlightOpacity: 0.22,
+    innerHighlightOpacity: 0.18,
   ),
   CompassSkin(
     id: 'ice-glass',
