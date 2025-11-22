@@ -713,7 +713,7 @@ class CompassReadout extends StatelessWidget {
               colorOverride: skin.id == 'pearl'
                   ? const Color(0xFFEAC978)
                   : skin.id == 'ice-glass'
-                      ? const Color(0xFF8393A0)
+                      ? const Color(0xFF86ACC8)
                       : skin.id == 'carbon'
                           ? const Color(0xFF737267)
                           : null,
@@ -918,14 +918,9 @@ class PremiumDegreeLabel extends StatelessWidget {
                 : _warmGrey),
         shadows: [
           Shadow(
-            color: Colors.black.withOpacity(0.45),
-            offset: const Offset(0, 4),
-            blurRadius: 8,
-          ),
-          Shadow(
-            color: Colors.black.withOpacity(0.2),
-            offset: const Offset(0, 10),
-            blurRadius: 18,
+            color: (colorOverride ?? Colors.black).withOpacity(0.22),
+            offset: Offset(0, fontSize * 0.07),
+            blurRadius: fontSize * 0.12,
           ),
         ],
       ),
@@ -2021,19 +2016,26 @@ final List<CompassSkin> kCompassSkins = [
     name: 'Ice Glass',
     category: SkinCategory.legendary,
     isPremium: true,
-    backgroundColor: const Color(0xFFF0F2F7),
-    backgroundGradient: const LinearGradient(
-      colors: [Color(0xFFF0F2F7), Color(0xFFCFD6E0)],
-      begin: Alignment.topCenter,
-      end: Alignment.bottomLeft,
+    backgroundColor: const Color(0xFFF5FAFD),
+    backgroundGradient: const RadialGradient(
+      center: Alignment.center,
+      radius: 1.4,
+      colors: [
+        Color(0xFFF5FAFD), // center
+        Color(0xFFF5F8FB),
+        Color(0xFFEDF2F6),
+        Color(0xFFF4F6FA),
+        Color(0xFFF6F7FC),
+      ],
+      stops: [0.0, 0.35, 0.55, 0.75, 1.0],
     ),
-    letterColor: const Color(0xFF8393A0),
-    degreeColor: const Color(0xFF8393A0),
+    letterColor: const Color(0xFF86ACC8),
+    degreeColor: const Color(0xFF86ACC8),
     textShadows: [
       Shadow(
-        color: Colors.black.withOpacity(0.25),
-        blurRadius: 10,
-        offset: const Offset(0, 6),
+        color: const Color(0xFF86ACC8).withOpacity(0.35),
+        blurRadius: 18,
+        offset: const Offset(0, 12),
       ),
     ],
     letterSpacing: 3,
