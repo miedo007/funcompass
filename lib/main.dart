@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:in_app_review/in_app_review.dart';
+
+final InAppReview _inAppReview = InAppReview.instance;
 
 const _displayFontFamily = '.SF Pro Display';
 const _textFontFamily = '.SF Pro Text';
@@ -1912,13 +1915,13 @@ class CompassSettingsSheet extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        // TODO: Implement in-app review or App Store redirect
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Opening App Store...'),
-                          ),
-                        );
+                      onPressed: () async {
+                        if (await _inAppReview.isAvailable()) {
+                          _inAppReview.requestReview();
+                        } else {
+                          // Fallback: open App Store page
+                          _inAppReview.openStoreListing(appStoreId: ''); // Add your App Store ID when available
+                        }
                       },
                       icon: const Icon(Icons.star_border_rounded),
                       label: Text(
