@@ -269,7 +269,9 @@ class _CompassHomePageState extends State<CompassHomePage> {
                                   ? const Color(0xFFA1A094)
                                   : skin.id == 'crimson'
                                       ? const Color(0xFFF6F5EB)
-                                      : const Color(0xFFFF4B4B),
+                                      : skin.id == 'indigo'
+                                          ? const Color(0xFF6C75CC)
+                                          : const Color(0xFFFF4B4B),
                   ringColor: skin.id == 'pearl'
                       ? const Color(0xFFEBC072)
                       : skin.id == 'ice-glass'
@@ -278,7 +280,9 @@ class _CompassHomePageState extends State<CompassHomePage> {
                               ? const Color(0xFF777673)
                               : skin.id == 'crimson'
                                   ? const Color(0xFF8E1C21)
-                                  : _ringTint,
+                                  : skin.id == 'indigo'
+                                      ? const Color(0xFF5A5FA2)
+                                      : _ringTint,
                 ),
               ),
             SafeArea(
@@ -2025,6 +2029,35 @@ final List<CompassSkin> kCompassSkins = [
     textureOpacity: 0.08,
     enableInnerHighlight: true,
     innerHighlightOpacity: 0.22,
+  ),
+  CompassSkin(
+    id: 'indigo',
+    name: 'Indigo',
+    category: SkinCategory.rare,
+    isPremium: true,
+    backgroundColor: const Color(0xFF181838),
+    backgroundGradient: const LinearGradient(
+      colors: [
+        Color(0xFF181838),
+        Color(0xFF2A2A52),
+        Color(0xFF36386D),
+      ],
+      begin: Alignment.bottomLeft,
+      end: Alignment.topRight,
+    ),
+    letterColor: const Color(0xFFD6CFCA),
+    degreeColor: const Color(0xFFD6CFCA),
+    textShadows: [
+      Shadow(
+        color: Colors.black.withOpacity(0.5),
+        blurRadius: 12,
+        offset: const Offset(0, 8),
+      ),
+    ],
+    letterSpacing: 3,
+    textureOpacity: 0.04,
+    enableInnerHighlight: true,
+    innerHighlightOpacity: 0.18,
   ),
   CompassSkin(
     id: 'pearl',
