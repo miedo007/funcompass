@@ -349,7 +349,7 @@ class CompassHomePage extends StatefulWidget {
   State<CompassHomePage> createState() => _CompassHomePageState();
 }
 
-class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProviderStateMixin {
+class _CompassHomePageState extends State<CompassHomePage> with TickerProviderStateMixin {
   StreamSubscription<CompassEvent>? _headingSubscription;
   Timer? _fallbackTimer;
   double? _heading;
@@ -360,6 +360,16 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
 
   late AnimationController _revealController;
   late Animation<double> _revealAnimation;
+
+  // Falling dot animation (from title to banner)
+  late AnimationController _dotFallController;
+  late Animation<double> _dotFallYAnimation;
+  late AnimationController _dotBounceController;
+  late Animation<double> _dotBounceYAnimation;
+  late Animation<double> _dotRollXAnimation;
+  late Animation<double> _dotSquashAnimation;
+  late Animation<double> _dotRotationAnimation;
+  bool _dotHasFallen = false;
 
   @override
   void initState() {
@@ -375,6 +385,9 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
       curve: Curves.easeOut,
     );
 
+    // Setup falling dot animations
+    _setupDotAnimations();
+
     // Delay heading listener to let the page render first
     Future.delayed(const Duration(milliseconds: 200), () {
       if (mounted) _listenForHeading();
@@ -387,6 +400,75 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
         _revealController.forward();
       }
     });
+
+    // Start dot fall after 5 seconds
+    Future.delayed(const Duration(milliseconds: 5000), () {
+      if (mounted) _startDotFall();
+    });
+  }
+
+  void _setupDotAnimations() {
+    // Phase 1: Fall from title to banner (600ms)
+    _dotFallController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _dotFallYAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _dotFallController, curve: Curves.easeInQuad),
+    );
+
+    // Phase 2: Bounce and roll to right (800ms)
+    _dotBounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+
+    _dotBounceYAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -25.0)
+          .chain(CurveTween(curve: Curves.easeOut)), weight: 25),
+      TweenSequenceItem(tween: Tween(begin: -25.0, end: 0.0)
+          .chain(CurveTween(curve: Curves.easeIn)), weight: 20),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -10.0)
+          .chain(CurveTween(curve: Curves.easeOut)), weight: 15),
+      TweenSequenceItem(tween: Tween(begin: -10.0, end: 0.0)
+          .chain(CurveTween(curve: Curves.easeIn)), weight: 15),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -3.0), weight: 10),
+      TweenSequenceItem(tween: Tween(begin: -3.0, end: 0.0), weight: 15),
+    ]).animate(_dotBounceController);
+
+    _dotRollXAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _dotBounceController, curve: Curves.easeOutCubic),
+    );
+
+    _dotSquashAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.7), weight: 5),
+      TweenSequenceItem(tween: Tween(begin: 0.7, end: 1.0), weight: 20),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.8), weight: 5),
+      TweenSequenceItem(tween: Tween(begin: 0.8, end: 1.0), weight: 25),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.9), weight: 5),
+      TweenSequenceItem(tween: Tween(begin: 0.9, end: 1.0), weight: 40),
+    ]).animate(_dotBounceController);
+
+    _dotRotationAnimation = Tween<double>(begin: 0, end: 4 * 3.14159).animate(
+      CurvedAnimation(parent: _dotBounceController, curve: Curves.easeOutCubic),
+    );
+  }
+
+  Future<void> _startDotFall() async {
+    if (_dotHasFallen) return;
+
+    // Phase 1: Fall
+    await _dotFallController.forward();
+
+    // Phase 2: Bounce and roll
+    await _dotBounceController.forward();
+
+    // Mark as fallen and trigger rebuild to update ActiveSkinBadge
+    if (mounted) {
+      setState(() {
+        _dotHasFallen = true;
+      });
+    }
   }
 
   void _listenForHeading() {
@@ -450,6 +532,8 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
     _headingSubscription?.cancel();
     _fallbackTimer?.cancel();
     _revealController.dispose();
+    _dotFallController.dispose();
+    _dotBounceController.dispose();
     super.dispose();
   }
 
@@ -670,9 +754,86 @@ class _CompassHomePageState extends State<CompassHomePage> with SingleTickerProv
                                 _openSettingsSheet();
                               },
                               onGalleryTap: _openSkinGallery,
+                              dotHasFallen: _dotHasFallen,
                             ),
                           ),
                       ],
+                    ),
+                  // Animated falling dot - only show for non-premium users
+                  if (!settings.hasPremiumAccess && !minimalActive)
+                    AnimatedBuilder(
+                      animation: Listenable.merge([_dotFallController, _dotBounceController]),
+                      builder: (context, child) {
+                        // Calculate positions
+                        final safeTop = MediaQuery.of(context).padding.top;
+                        final screenHeight = MediaQuery.of(context).size.height;
+                        final screenWidth = MediaQuery.of(context).size.width;
+
+                        // Start: after "(fun) Compass" text
+                        // Title padding: fromLTRB(28, 32, 28, 14), fontSize 22
+                        // "(fun) Compass" is about 150px wide, dot should be after it
+                        final startTop = safeTop + 32 + 4; // safe area + padding + center with text
+                        const startLeft = 28.0 + 155.0; // padding + full title width + small gap
+
+                        // Banner position calculations using BOTTOM positioning
+                        // Banner: 24px outer padding + ~71px banner height (18 top + 35 content + 18 bottom)
+                        // Center = 24 + 35.5 - 10 (half dot) = ~50 from screen bottom
+                        const bannerFinalBottom = 24.0 + 25.0; // final position: vertically centered in banner
+                        const bannerTopBottom = 24.0 + 71.0 + 10.0; // top of banner + offset for bounce
+                        final endLeft = screenWidth - 24 - 44; // final X position (right side inside banner)
+
+                        // Phase 1: Fall VERTICALLY from title to top of banner
+                        final fallProgress = _dotFallYAnimation.value;
+                        // Calculate starting bottom (from startTop)
+                        final startBottom = screenHeight - startTop - 20; // 20 = dot size
+                        // Fall target: top of banner
+                        final fallTargetBottom = bannerTopBottom;
+                        // Interpolate bottom position during fall
+                        final fallBottom = startBottom - (startBottom - fallTargetBottom) * fallProgress;
+
+                        // Phase 2: Bounce and roll right, settling into banner
+                        final rollProgress = _dotRollXAnimation.value;
+                        final bounceY = _dotBounceYAnimation.value; // negative = up, positive = down
+
+                        // X: starts at startLeft, rolls to endLeft during phase 2
+                        final rollX = startLeft + (endLeft - startLeft) * rollProgress;
+
+                        // Bottom: settle from bannerTopBottom to bannerFinalBottom while bouncing
+                        final settleBottom = bannerTopBottom - (bannerTopBottom - bannerFinalBottom) * rollProgress;
+
+                        // Combine phases
+                        final isDoneFalling = _dotFallController.isCompleted;
+                        final finalLeft = isDoneFalling ? rollX : startLeft;
+                        // bounceY is negative when going up, so subtract it from bottom to move up
+                        final finalBottom = isDoneFalling
+                            ? settleBottom - bounceY  // settling + bounce (subtract negative = add)
+                            : fallBottom;
+
+                        return Positioned(
+                          bottom: finalBottom,
+                          left: finalLeft,
+                          child: Transform.rotate(
+                            angle: _dotRotationAnimation.value,
+                            child: Transform.scale(
+                              scaleY: _dotSquashAnimation.value,
+                              scaleX: 2 - _dotSquashAnimation.value,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE53935),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.6),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -1391,85 +1552,195 @@ class PremiumDegreeLabel extends StatelessWidget {
   }
 }
 
-class ActiveSkinBadge extends StatelessWidget {
+class ActiveSkinBadge extends StatefulWidget {
   const ActiveSkinBadge({
     super.key,
     required this.skin,
     required this.locked,
     required this.onTap,
     required this.onGalleryTap,
+    this.dotHasFallen = false,
   });
 
   final CompassSkin skin;
   final bool locked;
   final VoidCallback onTap;
   final VoidCallback onGalleryTap;
+  final bool dotHasFallen; // True when dot has arrived at its final position
+
+  @override
+  State<ActiveSkinBadge> createState() => _ActiveSkinBadgeState();
+}
+
+class _ActiveSkinBadgeState extends State<ActiveSkinBadge>
+    with TickerProviderStateMixin {
+  // Pulse animation
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
+
+  // Shine sweep animation
+  late AnimationController _shineController;
+  late Animation<double> _shineAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Pulse animation (subtle scale)
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    );
+
+    _pulseAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.02), weight: 50),
+      TweenSequenceItem(tween: Tween(begin: 1.02, end: 1.0), weight: 50),
+    ]).animate(CurvedAnimation(
+      parent: _pulseController,
+      curve: Curves.easeInOut,
+    ));
+
+    // Shine sweep animation
+    _shineController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2500),
+    );
+
+    _shineAnimation = Tween<double>(begin: -1.0, end: 2.0).animate(
+      CurvedAnimation(parent: _shineController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant ActiveSkinBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Start pulse and shine animations when dot has fallen
+    if (widget.dotHasFallen && !oldWidget.dotHasFallen) {
+      _startAnimations();
+    }
+  }
+
+  Future<void> _startAnimations() async {
+    // Start pulse loop
+    if (mounted) _pulseController.repeat();
+
+    // Start shine loop with delay between sweeps
+    _runShineLoop();
+  }
+
+  Future<void> _runShineLoop() async {
+    while (mounted) {
+      await Future.delayed(const Duration(milliseconds: 3000));
+      if (mounted) {
+        _shineController.reset();
+        await _shineController.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _shineController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            padding:
-                const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFB347), Color(0xFFFF7E5F)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.5),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.28),
-                  blurRadius: 40,
-                  spreadRadius: -6,
-                  offset: const Offset(0, 28),
-                ),
-              ],
-            ),
-            child: Row(
+        // Banner with pulse animation
+        AnimatedBuilder(
+          animation: Listenable.merge([_pulseController, _shineController]),
+          builder: (context, child) {
+            return Transform.scale(
+              scale: _pulseAnimation.value,
+              child: child,
+            );
+          },
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: Stack(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '(fun) Compass+',
-                      style: _bodyTextStyle(
-                        fontSize: 17,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'Unlock all skins and features',
-                      style: _bodyTextStyle(
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 1.4,
-                        fontSize: 12,
-                        color: Colors.white.withOpacity(0.85),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
+                // Main banner container
                 Container(
-                  width: 22,
-                  height: 22,
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE53935),
-                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFB347), Color(0xFFFF7E5F)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.6),
+                      color: Colors.white.withOpacity(0.5),
                       width: 1.5,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.28),
+                        blurRadius: 40,
+                        spreadRadius: -6,
+                        offset: const Offset(0, 28),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '(fun) Compass+',
+                            style: _bodyTextStyle(
+                              fontSize: 17,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Unlock all skins and features',
+                            style: _bodyTextStyle(
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 1.4,
+                              fontSize: 12,
+                              color: Colors.white.withOpacity(0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      // Show static dot only after it has fallen into place
+                      // (The animated dot is rendered in CompassHomePage)
+                      const SizedBox(width: 22, height: 22),
+                    ],
+                  ),
+                ),
+                // Shine overlay
+                Positioned.fill(
+                  child: AnimatedBuilder(
+                    animation: _shineController,
+                    builder: (context, _) {
+                      return IgnorePointer(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(28),
+                            gradient: LinearGradient(
+                              begin: Alignment(_shineAnimation.value - 1, 0),
+                              end: Alignment(_shineAnimation.value, 0),
+                              colors: [
+                                Colors.transparent,
+                                Colors.white.withOpacity(0.25),
+                                Colors.transparent,
+                              ],
+                              stops: const [0.0, 0.5, 1.0],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
