@@ -93,77 +93,250 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+  late AnimationController _fallController;
+  late AnimationController _bounceController;
+  late AnimationController _textController;
+  late AnimationController _missionController;
+  late AnimationController _fadeOutController;
+
+  late Animation<double> _fallAnimation;
+  late Animation<double> _squashAnimation;
+  late Animation<double> _bounceAnimation;
+  late Animation<double> _slideAnimation;
+  late Animation<double> _textFadeAnimation;
+  late Animation<double> _textSlideAnimation;
+  late Animation<double> _missionFadeAnimation;
+  late Animation<double> _missionSlideAnimation;
+  late Animation<double> _fadeOutAnimation;
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) =>
-                const CompassHomePage(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
-            transitionDuration: const Duration(milliseconds: 600),
-          ),
-        );
-      }
-    });
+
+    // Fall animation (0.1s -> 0.45s = 350ms)
+    _fallController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
+
+    // Bounce animation (0.45s -> 0.55s = 100ms)
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+
+    // Text fade animation (0.55s -> 0.9s = 350ms)
+    _textController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
+
+    // Mission text animation (0.9s -> 1.3s = 400ms)
+    _missionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+
+    // Fade out animation before transition
+    _fadeOutController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeOutAnimation = Tween<double>(begin: 1, end: 0).animate(
+      CurvedAnimation(parent: _fadeOutController, curve: Curves.easeOut),
+    );
+
+    // Fall: starts fast, slows before impact
+    _fallAnimation = Tween<double>(begin: -200, end: 0).animate(
+      CurvedAnimation(parent: _fallController, curve: Curves.easeInQuad),
+    );
+
+    // Squash on impact
+    _squashAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.85), weight: 30),
+      TweenSequenceItem(tween: Tween(begin: 0.85, end: 1.0), weight: 70),
+    ]).animate(_bounceController);
+
+    // Bounce up and settle - more pronounced bounce
+    _bounceAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -35.0), weight: 40),
+      TweenSequenceItem(tween: Tween(begin: -35.0, end: 0.0), weight: 60),
+    ]).animate(CurvedAnimation(parent: _bounceController, curve: Curves.easeOut));
+
+    // Slide dot to right position
+    _slideAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
+    );
+
+    // Text fade and slide
+    _textFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _textController, curve: Curves.easeOut),
+    );
+    _textSlideAnimation = Tween<double>(begin: 6, end: 0).animate(
+      CurvedAnimation(parent: _textController, curve: Curves.easeOut),
+    );
+
+    // Mission fade and slide
+    _missionFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _missionController, curve: Curves.easeOut),
+    );
+    _missionSlideAnimation = Tween<double>(begin: 10, end: 0).animate(
+      CurvedAnimation(parent: _missionController, curve: Curves.easeOut),
+    );
+
+    _startAnimation();
+  }
+
+  Future<void> _startAnimation() async {
+    // 0.1s delay before dot appears and falls
+    await Future.delayed(const Duration(milliseconds: 100));
+
+    // Dot falls
+    await _fallController.forward();
+
+    // Impact + bounce
+    await _bounceController.forward();
+
+    // Text appears + dot slides
+    await _textController.forward();
+
+    // Mission text appears
+    await Future.delayed(const Duration(milliseconds: 50));
+    await _missionController.forward();
+
+    // Hold for a moment
+    await Future.delayed(const Duration(milliseconds: 1800));
+
+    // Fade out content before navigating
+    await _fadeOutController.forward();
+
+    if (mounted) {
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              const CompassHomePage(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+          transitionDuration: const Duration(milliseconds: 500),
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _fallController.dispose();
+    _bounceController.dispose();
+    _textController.dispose();
+    _missionController.dispose();
+    _fadeOutController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  '(fun)',
-                  style: _bodyTextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE53935),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.6),
-                      width: 1.5,
+      body: AnimatedBuilder(
+        animation: _fadeOutController,
+        builder: (context, child) {
+          return Opacity(
+            opacity: _fadeOutAnimation.value,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 50,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _fallController,
+                        _bounceController,
+                        _textController,
+                      ]),
+                      builder: (context, child) {
+                        // Calculate dot horizontal position - lands closer to (fun)
+                        final dotOffset = _slideAnimation.value * 50; // slide right
+
+                        return Stack(
+                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
+                          children: [
+                            // (fun) text - fades in and slides up
+                            Opacity(
+                              opacity: _textFadeAnimation.value,
+                              child: Transform.translate(
+                                offset: Offset(-12, _textSlideAnimation.value),
+                                child: Text(
+                                  '(fun)',
+                                  style: _bodyTextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Red dot - falls, bounces, then slides
+                            Transform.translate(
+                              offset: Offset(
+                                dotOffset,
+                                _fallAnimation.value + _bounceAnimation.value,
+                              ),
+                              child: Transform.scale(
+                                scaleY: _squashAnimation.value,
+                                scaleX: 2 - _squashAnimation.value, // inverse squash horizontally
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE53935),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.6),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 48),
-              child: Text(
-                'We turn simple utilities into tiny moments of delight.',
-                textAlign: TextAlign.center,
-                style: _bodyTextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white.withOpacity(0.6),
-                  height: 1.5,
-                ),
+                  const SizedBox(height: 24),
+                  AnimatedBuilder(
+                    animation: _missionController,
+                    builder: (context, child) {
+                      return Opacity(
+                        opacity: _missionFadeAnimation.value,
+                        child: Transform.translate(
+                          offset: Offset(0, _missionSlideAnimation.value),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 48),
+                            child: Text(
+                              'we turn simple utilities\ninto tiny moments of delight.',
+                              textAlign: TextAlign.center,
+                              style: _bodyTextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
