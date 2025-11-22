@@ -543,10 +543,6 @@ class _CompassHomePageState extends State<CompassHomePage> with TickerProviderSt
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       useSafeArea: true,
-      transitionAnimationController: AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 350),
-      ),
       builder: (_) => const CompassSettingsSheet(),
     );
   }
@@ -2839,7 +2835,22 @@ class CompassSettings extends ChangeNotifier {
   bool _showDot = true;
   SubscriptionTier _tier = SubscriptionTier.free;
 
-  List<CompassSkin> get skins => _skins;
+  List<CompassSkin> get skins {
+    // Sort by rarity: common → rare → epic → legendary
+    final sorted = List<CompassSkin>.from(_skins);
+    sorted.sort((a, b) {
+      const order = {
+        SkinCategory.common: 0,
+        SkinCategory.rare: 1,
+        SkinCategory.epic: 2,
+        SkinCategory.legendary: 3,
+        SkinCategory.artist: 4,
+        SkinCategory.secret: 5,
+      };
+      return (order[a.category] ?? 99).compareTo(order[b.category] ?? 99);
+    });
+    return sorted;
+  }
   CompassSkin get activeSkin => _activeSkin;
   bool get soundEnabled => _soundEnabled;
   bool get hapticsEnabled => _hapticsEnabled;
