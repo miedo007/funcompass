@@ -542,6 +542,11 @@ class _CompassHomePageState extends State<CompassHomePage> with TickerProviderSt
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      transitionAnimationController: AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 350),
+      ),
       builder: (_) => const CompassSettingsSheet(),
     );
   }
@@ -2080,7 +2085,7 @@ class ToggleTile extends StatelessWidget {
   }
 }
 
-class CompassSubscriptionCard extends StatelessWidget {
+class CompassSubscriptionCard extends StatefulWidget {
   const CompassSubscriptionCard({
     super.key,
     this.title = '(fun) Compass+',
@@ -2093,119 +2098,273 @@ class CompassSubscriptionCard extends StatelessWidget {
   final bool hasPremium;
 
   @override
+  State<CompassSubscriptionCard> createState() => _CompassSubscriptionCardState();
+}
+
+class _CompassSubscriptionCardState extends State<CompassSubscriptionCard>
+    with TickerProviderStateMixin {
+  late AnimationController _entranceController;
+  late Animation<double> _titleFadeAnimation;
+  late Animation<Offset> _titleSlideAnimation;
+  late Animation<double> _dotScaleAnimation;
+  late Animation<double> _subtitleFadeAnimation;
+  late Animation<Offset> _subtitleSlideAnimation;
+  late Animation<double> _bannerFadeAnimation;
+
+  late AnimationController _shineController;
+  late Animation<double> _shineAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Entrance animations
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+
+    _titleFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+      ),
+    );
+    _titleSlideAnimation = Tween<Offset>(
+      begin: const Offset(-0.3, 0),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+      ),
+    );
+
+    _dotScaleAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.2, 0.6, curve: Curves.elasticOut),
+      ),
+    );
+
+    _subtitleFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.3, 0.7, curve: Curves.easeOut),
+      ),
+    );
+    _subtitleSlideAnimation = Tween<Offset>(
+      begin: const Offset(-0.2, 0),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.3, 0.7, curve: Curves.easeOut),
+      ),
+    );
+
+    _bannerFadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.4, 1.0, curve: Curves.easeOut),
+      ),
+    );
+
+    // Shine animation (continuous after entrance)
+    _shineController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    );
+    _shineAnimation = Tween<double>(begin: -1, end: 2).animate(
+      CurvedAnimation(parent: _shineController, curve: Curves.easeInOut),
+    );
+
+    // Delay entrance animation to let modal sheet appear first
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        _entranceController.forward().then((_) {
+          // Start shine loop after entrance
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (mounted) _shineController.repeat();
+          });
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    _shineController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF3F3F5)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: Colors.black.withOpacity(0.2)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFF7F7F9)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+    return AnimatedBuilder(
+      animation: Listenable.merge([_entranceController, _shineController]),
+      builder: (context, child) {
+        return GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFFFFF), Color(0xFFF3F3F5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: _bodyTextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: Colors.black.withOpacity(0.2)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFFFFF), Color(0xFFF7F7F9)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Animated title
+                            SlideTransition(
+                              position: _titleSlideAnimation,
+                              child: FadeTransition(
+                                opacity: _titleFadeAnimation,
+                                child: Text(
+                                  widget.title,
+                                  style: _bodyTextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // Animated subtitle
+                            SlideTransition(
+                              position: _subtitleSlideAnimation,
+                              child: FadeTransition(
+                                opacity: _subtitleFadeAnimation,
+                                child: Text(
+                                  widget.hasPremium
+                                      ? 'All perks active'
+                                      : 'Unlock all features & support our work',
+                                  style: _bodyTextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Animated dot
+                      ScaleTransition(
+                        scale: _dotScaleAnimation,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE53935),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.6),
+                              width: 1.5,
+                            ),
                           ),
                         ),
-                        Text(
-                          hasPremium
-                              ? 'All perks active'
-                              : 'Unlock all features & support our work',
-                          style: _bodyTextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black87,
+                      ),
+                    ],
+                  ),
+                ),
+                // Animated banner with shine
+                FadeTransition(
+                  opacity: _bannerFadeAnimation,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+                    child: Stack(
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Color(0xFFFFB347), Color(0xFFFF7E5F)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: const [
+                                  FeatureChip(label: 'All skins'),
+                                  FeatureChip(label: 'Haptics'),
+                                  FeatureChip(label: 'Degrees'),
+                                  FeatureChip(label: 'North Dot'),
+                                  FeatureChip(label: 'Minimal view'),
+                                  FeatureChip(label: 'Widgets'),
+                                  FeatureChip(label: 'No ads'),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Center(
+                                child: FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: Colors.black,
+                                  ),
+                                  onPressed: widget.onTap,
+                                  child: Text(widget.hasPremium ? 'Manage plan' : 'Unlock now'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Shine overlay
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment(_shineAnimation.value - 1, 0),
+                                  end: Alignment(_shineAnimation.value, 0),
+                                  colors: [
+                                    Colors.transparent,
+                                    Colors.white.withOpacity(0.3),
+                                    Colors.transparent,
+                                  ],
+                                  stops: const [0.0, 0.5, 1.0],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE53935),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.6),
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFB347), Color(0xFFFF7E5F)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
                 ),
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: const [
-                      FeatureChip(label: 'All skins'),
-                      FeatureChip(label: 'Haptics'),
-                      FeatureChip(label: 'Degrees'),
-                      FeatureChip(label: 'North Dot'),
-                      FeatureChip(label: 'Minimal view'),
-                      FeatureChip(label: 'Widgets'),
-                      FeatureChip(label: 'No ads'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.black,
-                      ),
-                      onPressed: onTap,
-                      child: Text(hasPremium ? 'Manage plan' : 'Unlock now'),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
