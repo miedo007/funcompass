@@ -267,14 +267,18 @@ class _CompassHomePageState extends State<CompassHomePage> {
                               ? const Color(0xFFA6CFE5)
                               : skin.id == 'carbon'
                                   ? const Color(0xFFA1A094)
-                                  : const Color(0xFFFF4B4B),
+                                  : skin.id == 'crimson'
+                                      ? const Color(0xFFF6F5EB)
+                                      : const Color(0xFFFF4B4B),
                   ringColor: skin.id == 'pearl'
                       ? const Color(0xFFEBC072)
                       : skin.id == 'ice-glass'
                           ? const Color(0xFFD4D9E0)
                           : skin.id == 'carbon'
                               ? const Color(0xFF777673)
-                          : _ringTint,
+                              : skin.id == 'crimson'
+                                  ? const Color(0xFF8E1C21)
+                                  : _ringTint,
                 ),
               ),
             SafeArea(
@@ -436,12 +440,19 @@ class _CompassBackdropState extends State<CompassBackdrop>
   List<_RingSpec> _generateRings(Color baseColor) {
     final rnd = math.Random(42);
     final isPearl = baseColor.value == const Color(0xFFEBC072).value;
+    final isCrimson = baseColor.value == const Color(0xFF8E1C21).value;
     final isIce = baseColor.value == const Color(0xFFD4D9E0).value;
     return [
       _RingSpec(
         radiusFactor: 0.54 + rnd.nextDouble() * 0.012, // inner ring around text
         color: baseColor.withOpacity(
-          isPearl ? 0.82 : isIce ? 0.55 : 0.24,
+          isPearl
+              ? 0.82
+              : isIce
+                  ? 0.55
+                  : isCrimson
+                      ? 0.5
+                      : 0.24,
         ), // more visible
         segments: _buildSegments(rnd, minSweep: 16, maxSweep: 32, gap: 14),
         clockwise: true,
@@ -450,7 +461,13 @@ class _CompassBackdropState extends State<CompassBackdrop>
       _RingSpec(
         radiusFactor: 0.72 + rnd.nextDouble() * 0.016, // tighter gap from ring 1
         color: baseColor.withOpacity(
-          isPearl ? 0.76 : isIce ? 0.5 : 0.24,
+          isPearl
+              ? 0.76
+              : isIce
+                  ? 0.5
+                  : isCrimson
+                      ? 0.45
+                      : 0.24,
         ),
         segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 18),
         clockwise: false,
@@ -459,7 +476,13 @@ class _CompassBackdropState extends State<CompassBackdrop>
       _RingSpec(
         radiusFactor: 1.02 + rnd.nextDouble() * 0.018, // bigger jump for airy feel
         color: baseColor.withOpacity(
-          isPearl ? 0.68 : isIce ? 0.44 : 0.2,
+          isPearl
+              ? 0.68
+              : isIce
+                  ? 0.44
+                  : isCrimson
+                      ? 0.38
+                      : 0.2,
         ),
         segments: _buildSegments(rnd, minSweep: 12, maxSweep: 26, gap: 22),
         clockwise: true,
@@ -468,7 +491,13 @@ class _CompassBackdropState extends State<CompassBackdrop>
       _RingSpec(
         radiusFactor: 1.30 + rnd.nextDouble() * 0.02, // uneven spacing
         color: baseColor.withOpacity(
-          isPearl ? 0.58 : isIce ? 0.38 : 0.16,
+          isPearl
+              ? 0.58
+              : isIce
+                  ? 0.38
+                  : isCrimson
+                      ? 0.32
+                      : 0.16,
         ),
         segments: _buildSegments(rnd, minSweep: 14, maxSweep: 28, gap: 26),
         clockwise: false,
@@ -477,7 +506,13 @@ class _CompassBackdropState extends State<CompassBackdrop>
       _RingSpec(
         radiusFactor: 1.70 + rnd.nextDouble() * 0.02, // far outer ring, very airy
         color: baseColor.withOpacity(
-          isPearl ? 0.5 : isIce ? 0.32 : 0.14,
+          isPearl
+              ? 0.5
+              : isIce
+                  ? 0.32
+                  : isCrimson
+                      ? 0.28
+                      : 0.14,
         ), // still subtle but visible
         segments: _buildSegments(rnd, minSweep: 16, maxSweep: 30, gap: 32),
         clockwise: true,
@@ -1959,6 +1994,37 @@ final List<CompassSkin> kCompassSkins = [
     textureOpacity: 0.0,
     enableInnerHighlight: true,
     innerHighlightOpacity: 0.2,
+  ),
+  CompassSkin(
+    id: 'crimson',
+    name: 'Crimson',
+    category: SkinCategory.rare,
+    isPremium: true,
+    backgroundColor: const Color(0xFF71080C),
+    backgroundGradient: const LinearGradient(
+      colors: [
+        Color(0xFF8E1C21), // top-right accent
+        Color(0xFF560606), // top-left deep tone
+        Color(0xFF5C080B), // bottom-right tone
+        Color(0xFF681116), // bottom-left shade
+        Color(0xFF71080C), // center warmth
+      ],
+      begin: Alignment.topRight,
+      end: Alignment.bottomLeft,
+    ),
+    letterColor: const Color(0xFFD3C6AD),
+    degreeColor: const Color(0xFFD3C6AD),
+    textShadows: [
+      Shadow(
+        color: Colors.black.withOpacity(0.5),
+        blurRadius: 14,
+        offset: const Offset(0, 9),
+      ),
+    ],
+    letterSpacing: 3,
+    textureOpacity: 0.08,
+    enableInnerHighlight: true,
+    innerHighlightOpacity: 0.22,
   ),
   CompassSkin(
     id: 'pearl',
