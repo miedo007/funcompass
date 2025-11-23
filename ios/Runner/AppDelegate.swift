@@ -60,6 +60,15 @@ import WidgetKit
     if let letterBlue = args["letterBlue"] as? Double {
       defaults?.set(letterBlue, forKey: "skin_letter_blue")
     }
+    if let ringRed = args["ringRed"] as? Double {
+      defaults?.set(ringRed, forKey: "skin_ring_red")
+    }
+    if let ringGreen = args["ringGreen"] as? Double {
+      defaults?.set(ringGreen, forKey: "skin_ring_green")
+    }
+    if let ringBlue = args["ringBlue"] as? Double {
+      defaults?.set(ringBlue, forKey: "skin_ring_blue")
+    }
 
     defaults?.synchronize()
 

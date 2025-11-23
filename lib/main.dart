@@ -19,6 +19,7 @@ Future<void> updateWidget({
   required double heading,
   required String direction,
   required CompassSkin skin,
+  required Color ringColor,
 }) async {
   try {
     final bgColor = skin.backgroundColor;
@@ -34,6 +35,9 @@ Future<void> updateWidget({
       'letterRed': letterColor.r,
       'letterGreen': letterColor.g,
       'letterBlue': letterColor.b,
+      'ringRed': ringColor.r,
+      'ringGreen': ringColor.g,
+      'ringBlue': ringColor.b,
     });
   } catch (e) {
     // Widget update failed, ignore on non-iOS platforms
@@ -583,10 +587,23 @@ class _CompassHomePageState extends State<CompassHomePage> with TickerProviderSt
       await _triggerFeedback(nextDirection);
 
       // Update widget when direction changes
+      final skin = settings.activeSkin;
+      final ringColor = skin.id == 'pearl'
+          ? const Color(0xFFEBC072)
+          : skin.id == 'ice-glass'
+              ? const Color(0xFFD4D9E0)
+              : skin.id == 'carbon'
+                  ? const Color(0xFF777673)
+                  : skin.id == 'crimson'
+                      ? const Color(0xFF8E1C21)
+                      : skin.id == 'indigo'
+                          ? const Color(0xFF5A5FA2)
+                          : const Color(0xFFE7DFD0);
       updateWidget(
         heading: normalized,
         direction: nextDirection,
-        skin: settings.activeSkin,
+        skin: skin,
+        ringColor: ringColor,
       );
     }
   }

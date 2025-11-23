@@ -7,13 +7,15 @@ struct CompassData {
     let skinId: String
     let backgroundColor: Color
     let letterColor: Color
+    let ringColor: Color
 
     static let placeholder = CompassData(
         heading: 0,
         direction: "N",
         skinId: "default",
         backgroundColor: Color(red: 0.09, green: 0.10, blue: 0.13),
-        letterColor: Color(red: 0.91, green: 0.87, blue: 0.82)
+        letterColor: Color(red: 0.91, green: 0.87, blue: 0.82),
+        ringColor: Color(red: 0.91, green: 0.87, blue: 0.82)
     )
 
     static func fromUserDefaults() -> CompassData {
@@ -32,12 +34,17 @@ struct CompassData {
         let letterGreen = defaults?.double(forKey: "skin_letter_green") ?? 0.87
         let letterBlue = defaults?.double(forKey: "skin_letter_blue") ?? 0.82
 
+        let ringRed = defaults?.double(forKey: "skin_ring_red") ?? 0.91
+        let ringGreen = defaults?.double(forKey: "skin_ring_green") ?? 0.87
+        let ringBlue = defaults?.double(forKey: "skin_ring_blue") ?? 0.82
+
         return CompassData(
             heading: heading,
             direction: direction,
             skinId: skinId,
             backgroundColor: Color(red: bgRed, green: bgGreen, blue: bgBlue),
-            letterColor: Color(red: letterRed, green: letterGreen, blue: letterBlue)
+            letterColor: Color(red: letterRed, green: letterGreen, blue: letterBlue),
+            ringColor: Color(red: ringRed, green: ringGreen, blue: ringBlue)
         )
     }
 }
@@ -68,22 +75,93 @@ struct CompassEntry: TimelineEntry {
     let data: CompassData
 }
 
+// Ring configuration for static display
+struct RingConfig {
+    let radiusFactor: Double
+    let opacity: Double
+    let strokeWidth: Double
+    let startAngle: Double
+    let sweepAngle: Double
+}
+
+struct RingsView: View {
+    let ringColor: Color
+    let size: CGFloat
+
+    // Static ring configurations matching the Flutter app
+    let rings: [RingConfig] = [
+        RingConfig(radiusFactor: 0.54, opacity: 0.24, strokeWidth: 0.82, startAngle: 0, sweepAngle: 180),
+        RingConfig(radiusFactor: 0.72, opacity: 0.24, strokeWidth: 0.74, startAngle: 45, sweepAngle: 160),
+        RingConfig(radiusFactor: 1.02, opacity: 0.20, strokeWidth: 0.70, startAngle: 90, sweepAngle: 150),
+        RingConfig(radiusFactor: 1.30, opacity: 0.16, strokeWidth: 0.62, startAngle: 135, sweepAngle: 140),
+        RingConfig(radiusFactor: 1.70, opacity: 0.14, strokeWidth: 0.58, startAngle: 180, sweepAngle: 130),
+    ]
+
+    var body: some View {
+        Canvas { context, canvasSize in
+            let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
+            let baseRadius = min(canvasSize.width, canvasSize.height) / 2
+
+            for ring in rings {
+                let radius = baseRadius * ring.radiusFactor
+                let path = Path { p in
+                    p.addArc(
+                        center: center,
+                        radius: radius,
+                        startAngle: .degrees(ring.startAngle),
+                        endAngle: .degrees(ring.startAngle + ring.sweepAngle),
+                        clockwise: false
+                    )
+                }
+                context.stroke(
+                    path,
+                    with: .color(ringColor.opacity(ring.opacity)),
+                    style: StrokeStyle(lineWidth: ring.strokeWidth, lineCap: .round)
+                )
+            }
+        }
+    }
+}
+
 struct funCompassWidgetEntryView : View {
     var entry: Provider.Entry
     @Environment(\.widgetFamily) var family
 
     var body: some View {
-        VStack(spacing: 4) {
-            // Direction letter
-            Text(entry.data.direction)
-                .font(.system(size: family == .systemSmall ? 48 : 64, weight: .bold, design: .default))
-                .foregroundColor(entry.data.letterColor)
-                .shadow(color: .black.opacity(0.3), radius: 8, x: 0, y: 4)
+        GeometryReader { geo in
+            ZStack {
+                // Rings
+                RingsView(ringColor: entry.data.ringColor, size: geo.size.width)
 
-            // Degrees
-            Text("\(Int(entry.data.heading))°")
-                .font(.system(size: family == .systemSmall ? 16 : 20, weight: .medium, design: .monospaced))
-                .foregroundColor(entry.data.letterColor.opacity(0.7))
+                // Center content
+                VStack(spacing: 4) {
+                    // Direction letter
+                    Text(entry.data.direction)
+                        .font(.system(size: family == .systemSmall ? 48 : 64, weight: .bold, design: .default))
+                        .foregroundColor(entry.data.letterColor)
+                        .shadow(color: .black.opacity(0.3), radius: 8, x: 0, y: 4)
+
+                    // Degrees
+                    Text("\(Int(entry.data.heading))°")
+                        .font(.system(size: family == .systemSmall ? 16 : 20, weight: .medium, design: .monospaced))
+                        .foregroundColor(entry.data.letterColor.opacity(0.7))
+                }
+
+                // (fun) label with red dot at bottom
+                VStack {
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Text("(fun)")
+                            .font(.system(size: 10, weight: .medium, design: .default))
+                            .foregroundColor(entry.data.letterColor.opacity(0.4))
+                        Circle()
+                            .fill(Color.red)
+                            .frame(width: 5, height: 5)
+                    }
+                    .padding(.bottom, 4)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .containerBackground(for: .widget) {
             entry.data.backgroundColor
