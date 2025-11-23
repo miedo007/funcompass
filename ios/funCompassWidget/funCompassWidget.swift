@@ -180,6 +180,7 @@ struct funCompassWidgetEntryView : View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .widgetURL(entry.data.isPremium ? nil : URL(string: "funcompass://subscription"))
         .containerBackground(for: .widget) {
             entry.data.backgroundColor
                 .ignoresSafeArea()

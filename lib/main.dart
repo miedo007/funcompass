@@ -14,6 +14,9 @@ final InAppReview _inAppReview = InAppReview.instance;
 
 // Widget platform channel
 const _widgetChannel = MethodChannel('com.thescript.funcompass/widget');
+final GlobalKey<NavigatorState> _appNavigatorKey = GlobalKey<NavigatorState>();
+final _SubscriptionDeepLinkCoordinator _subscriptionDeepLinkCoordinator =
+    _SubscriptionDeepLinkCoordinator();
 
 Future<void> updateWidget({
   required double heading,
@@ -44,6 +47,77 @@ Future<void> updateWidget({
   } catch (e) {
     // Widget update failed, ignore on non-iOS platforms
     debugPrint('Widget update failed: $e');
+  }
+}
+
+class _SubscriptionDeepLinkCoordinator {
+  bool _pendingPresentation = false;
+  bool _isPresenting = false;
+
+  Future<void> initialize() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
+
+    _widgetChannel.setMethodCallHandler((call) async {
+      if (call.method == 'subscriptionDeepLinkTriggered') {
+        try {
+          final consumed =
+              await _widgetChannel.invokeMethod<bool>('consumeSubscriptionDeepLink') ??
+                  false;
+          if (consumed) {
+            requestOpen();
+          }
+        } catch (_) {
+          // Ignore if channel isn't available (e.g., tests)
+        }
+      }
+    });
+
+    try {
+      final shouldOpen =
+          await _widgetChannel.invokeMethod<bool>('consumeSubscriptionDeepLink') ??
+              false;
+      if (shouldOpen) {
+        _pendingPresentation = true;
+      }
+    } catch (_) {
+      // No widget support available (e.g., on Android)
+    }
+  }
+
+  void requestOpen() {
+    _pendingPresentation = true;
+    _maybePresent();
+  }
+
+  void processPending() {
+    _maybePresent();
+  }
+
+  void _maybePresent() {
+    if (!_pendingPresentation || _isPresenting) return;
+
+    final navigator = _appNavigatorKey.currentState;
+    if (navigator == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybePresent());
+      return;
+    }
+
+    _pendingPresentation = false;
+    _isPresenting = true;
+    navigator
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const SubscriptionPage(),
+          ),
+        )
+        .whenComplete(() {
+          _isPresenting = false;
+          if (_pendingPresentation) {
+            _maybePresent();
+          }
+        });
   }
 }
 
@@ -95,8 +169,13 @@ TextStyle _bodyTextStyle({
   );
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await _subscriptionDeepLinkCoordinator.initialize();
   runApp(const CompassApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _subscriptionDeepLinkCoordinator.processPending();
+  });
 }
 
 class CompassApp extends StatelessWidget {
@@ -107,6 +186,7 @@ class CompassApp extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => CompassSettings(),
       child: MaterialApp(
+        navigatorKey: _appNavigatorKey,
         title: '(fun) Compass',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(

@@ -4,30 +4,69 @@ import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private var widgetChannel: FlutterMethodChannel?
+  private var pendingSubscriptionDeepLink = false
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
 
     let controller = window?.rootViewController as! FlutterViewController
-    let widgetChannel = FlutterMethodChannel(name: "com.thescript.funcompass/widget",
+    widgetChannel = FlutterMethodChannel(name: "com.thescript.funcompass/widget",
                                               binaryMessenger: controller.binaryMessenger)
 
-    widgetChannel.setMethodCallHandler { [weak self] (call, result) in
+    widgetChannel?.setMethodCallHandler { [weak self] (call, result) in
+      guard let self = self else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+
       if call.method == "updateWidget" {
         if let args = call.arguments as? [String: Any] {
-          self?.updateWidgetData(args: args)
+          self.updateWidgetData(args: args)
           result(true)
         } else {
           result(FlutterError(code: "INVALID_ARGS", message: "Invalid arguments", details: nil))
         }
+      } else if call.method == "consumeSubscriptionDeepLink" {
+        result(self.pendingSubscriptionDeepLink)
+        self.pendingSubscriptionDeepLink = false
       } else {
         result(FlutterMethodNotImplemented)
       }
     }
 
     GeneratedPluginRegistrant.register(with: self)
+
+    if let deepLinkURL = launchOptions?[.url] as? URL {
+      _ = handleSubscriptionDeepLink(url: deepLinkURL)
+    }
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey : Any] = [:]
+  ) -> Bool {
+    if handleSubscriptionDeepLink(url: url) {
+      return true
+    }
+    return super.application(app, open: url, options: options)
+  }
+
+  private func handleSubscriptionDeepLink(url: URL) -> Bool {
+    guard url.scheme == "funcompass" else { return false }
+
+    let target = (url.host?.lowercased() ?? url.path.replacingOccurrences(of: "/", with: "").lowercased())
+    if target == "subscription" {
+      pendingSubscriptionDeepLink = true
+      widgetChannel?.invokeMethod("subscriptionDeepLinkTriggered", arguments: nil)
+      return true
+    }
+    return false
   }
 
   private func updateWidgetData(args: [String: Any]) {
