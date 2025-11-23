@@ -2564,8 +2564,15 @@ class SkinsGalleryPage extends StatelessWidget {
   }
 }
 
-class SubscriptionPage extends StatelessWidget {
+class SubscriptionPage extends StatefulWidget {
   const SubscriptionPage({super.key});
+
+  @override
+  State<SubscriptionPage> createState() => _SubscriptionPageState();
+}
+
+class _SubscriptionPageState extends State<SubscriptionPage> {
+  int _selectedPlanIndex = 1; // Default to Annual (index 1)
 
   @override
   Widget build(BuildContext context) {
@@ -2583,26 +2590,17 @@ class SubscriptionPage extends StatelessWidget {
       (
         label: 'Monthly',
         price: '\$0.99 / month',
-        highlighted: false,
-        action: () {
-          settings.upgradeTo(SubscriptionTier.plus);
-        }
+        tier: SubscriptionTier.plus,
       ),
       (
         label: 'Annual',
         price: '\$5.99 / year',
-        highlighted: true,
-        action: () {
-          settings.upgradeTo(SubscriptionTier.plus);
-        }
+        tier: SubscriptionTier.plus,
       ),
       (
         label: 'Lifetime',
         price: '\$14.99 one-time',
-        highlighted: false,
-        action: () {
-          settings.upgradeTo(SubscriptionTier.lifetime);
-        }
+        tier: SubscriptionTier.lifetime,
       ),
     ];
 
@@ -2711,14 +2709,15 @@ class SubscriptionPage extends StatelessWidget {
                     ),
                   )),
               const SizedBox(height: 28),
-              for (final plan in plans)
+              for (int i = 0; i < plans.length; i++)
                 PlanCard(
-                  label: plan.label,
-                  price: plan.price,
-                  highlighted: plan.highlighted,
+                  label: plans[i].label,
+                  price: plans[i].price,
+                  highlighted: _selectedPlanIndex == i,
                   onTap: () {
-                    plan.action();
-                    Navigator.of(context).pop();
+                    setState(() {
+                      _selectedPlanIndex = i;
+                    });
                   },
                 ),
               const SizedBox(height: 8),
@@ -2729,7 +2728,7 @@ class SubscriptionPage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 48),
                 ),
                 onPressed: () {
-                  settings.upgradeTo(SubscriptionTier.plus);
+                  settings.upgradeTo(plans[_selectedPlanIndex].tier);
                   Navigator.of(context).pop();
                 },
                 child: Text('Get Now', style: _bodyTextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.black)),
