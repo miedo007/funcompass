@@ -39,6 +39,8 @@ dependencies:
   sensors_plus: ^5.0.1
   url_launcher: ^6.2.5
   in_app_review: ^2.0.9
+  purchases_flutter: ^9.9.8
+  purchases_ui_flutter: ^9.9.8
 
 dev_dependencies:
   flutter_test:

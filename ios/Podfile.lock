@@ -4,6 +4,20 @@ PODS:
     - Flutter
   - in_app_review (2.0.0):
     - Flutter
+  - purchases_flutter (9.9.8):
+    - Flutter
+    - PurchasesHybridCommon (= 17.19.1)
+  - purchases_ui_flutter (9.9.8):
+    - Flutter
+    - PurchasesHybridCommonUI (= 17.19.1)
+  - PurchasesHybridCommon (17.19.1):
+    - RevenueCat (= 5.48.0)
+  - PurchasesHybridCommonUI (17.19.1):
+    - PurchasesHybridCommon (= 17.19.1)
+    - RevenueCatUI (= 5.48.0)
+  - RevenueCat (5.48.0)
+  - RevenueCatUI (5.48.0):
+    - RevenueCat (= 5.48.0)
   - sensors_plus (0.0.1):
     - Flutter
   - url_launcher_ios (0.0.1):
@@ -13,8 +27,17 @@ DEPENDENCIES:
   - Flutter (from `Flutter`)
   - flutter_compass (from `.symlinks/plugins/flutter_compass/ios`)
   - in_app_review (from `.symlinks/plugins/in_app_review/ios`)
+  - purchases_flutter (from `.symlinks/plugins/purchases_flutter/ios`)
+  - purchases_ui_flutter (from `.symlinks/plugins/purchases_ui_flutter/ios`)
   - sensors_plus (from `.symlinks/plugins/sensors_plus/ios`)
   - url_launcher_ios (from `.symlinks/plugins/url_launcher_ios/ios`)
+
+SPEC REPOS:
+  trunk:
+    - PurchasesHybridCommon
+    - PurchasesHybridCommonUI
+    - RevenueCat
+    - RevenueCatUI
 
 EXTERNAL SOURCES:
   Flutter:
@@ -23,6 +46,10 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/flutter_compass/ios"
   in_app_review:
     :path: ".symlinks/plugins/in_app_review/ios"
+  purchases_flutter:
+    :path: ".symlinks/plugins/purchases_flutter/ios"
+  purchases_ui_flutter:
+    :path: ".symlinks/plugins/purchases_ui_flutter/ios"
   sensors_plus:
     :path: ".symlinks/plugins/sensors_plus/ios"
   url_launcher_ios:
@@ -32,6 +59,12 @@ SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   flutter_compass: b236ab69b61545cce89fd58527f401a7587d5cc1
   in_app_review: 7dd1ea365263f834b8464673f9df72c80c17c937
+  purchases_flutter: 4cdac45e916440b434ac188e4b973a1ea4969816
+  purchases_ui_flutter: e11d4ef3f60a6e6c788669e5ac7fc7aab579e8f7
+  PurchasesHybridCommon: a4837eebc889b973668af685d6c23b89a038461d
+  PurchasesHybridCommonUI: bf5566763f906429584534a117a7862537b92c0c
+  RevenueCat: 1e61140a343a77dc286f171b3ffab99ca09a4b57
+  RevenueCatUI: 625b2b2f4ee8c052d2e9939c2b906cdaecded253
   sensors_plus: 3c3bac724a2128c895623e03efd82cf0e94fd8e8
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
 
