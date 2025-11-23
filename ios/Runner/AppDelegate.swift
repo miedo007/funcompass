@@ -69,6 +69,9 @@ import WidgetKit
     if let ringBlue = args["ringBlue"] as? Double {
       defaults?.set(ringBlue, forKey: "skin_ring_blue")
     }
+    if let isPremium = args["isPremium"] as? Bool {
+      defaults?.set(isPremium, forKey: "is_premium")
+    }
 
     defaults?.synchronize()
 

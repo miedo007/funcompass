@@ -8,6 +8,7 @@ struct CompassData {
     let backgroundColor: Color
     let letterColor: Color
     let ringColor: Color
+    let isPremium: Bool
 
     static let placeholder = CompassData(
         heading: 0,
@@ -15,7 +16,8 @@ struct CompassData {
         skinId: "default",
         backgroundColor: Color(red: 0.09, green: 0.10, blue: 0.13),
         letterColor: Color(red: 0.91, green: 0.87, blue: 0.82),
-        ringColor: Color(red: 0.91, green: 0.87, blue: 0.82)
+        ringColor: Color(red: 0.91, green: 0.87, blue: 0.82),
+        isPremium: true
     )
 
     static func fromUserDefaults() -> CompassData {
@@ -24,6 +26,7 @@ struct CompassData {
         let heading = defaults?.double(forKey: "compass_heading") ?? 0
         let direction = defaults?.string(forKey: "compass_direction") ?? "N"
         let skinId = defaults?.string(forKey: "compass_skin_id") ?? "default"
+        let isPremium = defaults?.bool(forKey: "is_premium") ?? false
 
         // Get colors from stored values or use defaults
         let bgRed = defaults?.double(forKey: "skin_bg_red") ?? 0.09
@@ -44,7 +47,8 @@ struct CompassData {
             skinId: skinId,
             backgroundColor: Color(red: bgRed, green: bgGreen, blue: bgBlue),
             letterColor: Color(red: letterRed, green: letterGreen, blue: letterBlue),
-            ringColor: Color(red: ringRed, green: ringGreen, blue: ringBlue)
+            ringColor: Color(red: ringRed, green: ringGreen, blue: ringBlue),
+            isPremium: isPremium
         )
     }
 }
@@ -130,35 +134,48 @@ struct funCompassWidgetEntryView : View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                // Rings
-                RingsView(ringColor: entry.data.ringColor, size: geo.size.width)
+                if entry.data.isPremium {
+                    // Rings
+                    RingsView(ringColor: entry.data.ringColor, size: geo.size.width)
 
-                // Center content
-                VStack(spacing: 4) {
-                    // Direction letter
-                    Text(entry.data.direction)
-                        .font(.system(size: family == .systemSmall ? 48 : 64, weight: .bold, design: .default))
-                        .foregroundColor(entry.data.letterColor)
-                        .shadow(color: .black.opacity(0.3), radius: 8, x: 0, y: 4)
+                    // Center content
+                    VStack(spacing: 4) {
+                        // Direction letter
+                        Text(entry.data.direction)
+                            .font(.system(size: family == .systemSmall ? 48 : 64, weight: .bold, design: .default))
+                            .foregroundColor(entry.data.letterColor)
+                            .shadow(color: .black.opacity(0.3), radius: 8, x: 0, y: 4)
 
-                    // Degrees
-                    Text("\(Int(entry.data.heading))°")
-                        .font(.system(size: family == .systemSmall ? 16 : 20, weight: .medium, design: .monospaced))
-                        .foregroundColor(entry.data.letterColor.opacity(0.7))
-                }
-
-                // (fun) label with red dot at bottom
-                VStack {
-                    Spacer()
-                    HStack(spacing: 4) {
-                        Text("(fun)")
-                            .font(.system(size: 10, weight: .medium, design: .default))
-                            .foregroundColor(entry.data.letterColor.opacity(0.4))
-                        Circle()
-                            .fill(Color.red)
-                            .frame(width: 5, height: 5)
+                        // Degrees
+                        Text("\(Int(entry.data.heading))°")
+                            .font(.system(size: family == .systemSmall ? 16 : 20, weight: .medium, design: .monospaced))
+                            .foregroundColor(entry.data.letterColor.opacity(0.7))
                     }
-                    .padding(.bottom, 4)
+
+                    // (fun) label with red dot at bottom
+                    VStack {
+                        Spacer()
+                        HStack(spacing: 4) {
+                            Text("(fun)")
+                                .font(.system(size: 10, weight: .medium, design: .default))
+                                .foregroundColor(entry.data.letterColor.opacity(0.4))
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 5, height: 5)
+                        }
+                        .padding(.bottom, 4)
+                    }
+                } else {
+                    // Locked state - show tap to unlock
+                    VStack(spacing: 12) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 32))
+                            .foregroundColor(entry.data.letterColor.opacity(0.6))
+
+                        Text("Tap to Unlock")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(entry.data.letterColor.opacity(0.8))
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

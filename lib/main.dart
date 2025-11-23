@@ -20,6 +20,7 @@ Future<void> updateWidget({
   required String direction,
   required CompassSkin skin,
   required Color ringColor,
+  required bool isPremium,
 }) async {
   try {
     final bgColor = skin.backgroundColor;
@@ -38,6 +39,7 @@ Future<void> updateWidget({
       'ringRed': ringColor.r,
       'ringGreen': ringColor.g,
       'ringBlue': ringColor.b,
+      'isPremium': isPremium,
     });
   } catch (e) {
     // Widget update failed, ignore on non-iOS platforms
@@ -604,6 +606,7 @@ class _CompassHomePageState extends State<CompassHomePage> with TickerProviderSt
         direction: nextDirection,
         skin: skin,
         ringColor: ringColor,
+        isPremium: settings.hasPremiumAccess,
       );
     }
   }
@@ -1955,14 +1958,17 @@ class CompassSettingsSheet extends StatelessWidget {
                         : null,
                   ),
                   const SizedBox(height: 24),
-                  SectionHeader(title: 'Widgets & Support'),
+                  SectionHeader(title: 'Widgets'),
                   WidgetPreviewTile(
-                    onConfigure: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Widgets coming soon!'),
-                        ),
-                      );
+                    isPremium: settings.hasPremiumAccess,
+                    onTap: () {
+                      if (!settings.hasPremiumAccess) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SubscriptionPage(),
+                          ),
+                        );
+                      }
                     },
                   ),
                   const SizedBox(height: 12),
@@ -2186,6 +2192,7 @@ class ToggleTile extends StatelessWidget {
     return SwitchListTile.adaptive(
       value: value,
       onChanged: onChanged,
+      activeTrackColor: Colors.orange,
       dense: true,
       title: Text(
         title,
@@ -2505,63 +2512,69 @@ class FeatureChip extends StatelessWidget {
 }
 
 class WidgetPreviewTile extends StatelessWidget {
-  const WidgetPreviewTile({super.key, required this.onConfigure});
+  const WidgetPreviewTile({super.key, required this.isPremium, required this.onTap});
 
-  final VoidCallback onConfigure;
+  final bool isPremium;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.03),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          children: [
+            // App icon
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: const Color(0xFF17191D),
+                borderRadius: BorderRadius.circular(16),
               ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Center(
-              child: Text(
-                'NW',
-                style: _displayTextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'assets/FunCompassIcon1.png',
+                  width: 60,
+                  height: 60,
+                  fit: BoxFit.cover,
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Widgets',
-                  style: _bodyTextStyle(fontSize: 16),
-                ),
-                Text(
-                  'Big letter + degree widgets with skins.',
-                  style:
-                      _bodyTextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.white70),
-                ),
-              ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Widgets',
+                    style: _bodyTextStyle(fontSize: 16),
+                  ),
+                  Text(
+                    'Big letter + degree widgets with skins.',
+                    style:
+                        _bodyTextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.white70),
+                  ),
+                ],
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: onConfigure,
-            child: const Text('Configure'),
-          ),
-        ],
+            if (!isPremium)
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.lock, size: 16, color: Colors.orange),
+              ),
+          ],
+        ),
       ),
     );
   }
