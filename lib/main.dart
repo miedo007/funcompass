@@ -1,15 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:in_app_review/in_app_review.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 
 final InAppReview _inAppReview = InAppReview.instance;
 
@@ -133,32 +131,6 @@ const _bgTop = Color(0xFF172234);
 const _bgMid = Color(0xFF111A2A);
 const _bgBottom = Color(0xFF0D1421);
 const _ringTint = Color(0xFFB7C4D3);
-const _revenueCatEntitlementId = '(fun) Compass +';
-const _revenueCatApiKeyIOS = 'appl_fUvPOfOAlgLKmYDkjVtgHBXLoCs';
-const _revenueCatApiKeyAndroid = '';
-
-bool get _supportsInAppPurchases =>
-    !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.android);
-
-String? _apiKeyForCurrentPlatform() {
-  if (!_supportsInAppPurchases) return null;
-  return defaultTargetPlatform == TargetPlatform.iOS
-      ? _revenueCatApiKeyIOS
-      : _revenueCatApiKeyAndroid;
-}
-
-Future<void> _configureRevenueCat() async {
-  final apiKey = _apiKeyForCurrentPlatform();
-  if (apiKey == null || apiKey.isEmpty) {
-    debugPrint('RevenueCat API key is missing for ${defaultTargetPlatform.name}.');
-    return;
-  }
-
-  await Purchases.setLogLevel(LogLevel.warn);
-  await Purchases.configure(PurchasesConfiguration(apiKey));
-}
 
 TextStyle _displayTextStyle({
   double? fontSize,
@@ -198,7 +170,6 @@ TextStyle _bodyTextStyle({
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await _configureRevenueCat();
   await _subscriptionDeepLinkCoordinator.initialize();
   runApp(const CompassApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -304,7 +275,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     );
 
     // Fall: starts fast, slows before impact
-    _fallAnimation = Tween<double>(begin: -200, end: 1).animate(
+    _fallAnimation = Tween<double>(begin: -200, end: 0).animate(
       CurvedAnimation(parent: _fallController, curve: Curves.easeInQuad),
     );
 
@@ -2761,14 +2732,23 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       (Icons.widgets_outlined, 'Widgets', Colors.teal),
       (Icons.block, 'No ads', Colors.red),
     ];
-    final packages = settings.availablePackages;
-    final offeringsLoading = settings.offeringsLoading;
-    final isPurchasing = settings.purchaseInProgress;
-    final purchaseError = settings.purchaseError;
-    final restoreInProgress = settings.restoreInProgress;
-    final selectedIndex =
-        packages.isEmpty ? -1 : math.min(_selectedPlanIndex, packages.length - 1);
-    final selectedPackage = selectedIndex >= 0 ? packages[selectedIndex] : null;
+    final plans = [
+      (
+        label: 'Monthly',
+        price: '\$0.99 / month',
+        tier: SubscriptionTier.plus,
+      ),
+      (
+        label: 'Annual',
+        price: '\$5.99 / year',
+        tier: SubscriptionTier.plus,
+      ),
+      (
+        label: 'Lifetime',
+        price: '\$14.99 one-time',
+        tier: SubscriptionTier.lifetime,
+      ),
+    ];
 
     return Scaffold(
       body: Container(
@@ -2873,42 +2853,18 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         ),
                       ],
                     ),
-              )),
+                  )),
               const SizedBox(height: 28),
-              if (offeringsLoading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (packages.isEmpty)
-                Column(
-                  children: [
-                    Text(
-                      'No plans are available just yet. Please try again shortly.',
-                      textAlign: TextAlign.center,
-                      style: _bodyTextStyle(fontSize: 15),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      onPressed: () {
-                        context.read<CompassSettings>().refreshOfferings();
-                      },
-                      child: const Text('Refresh'),
-                    ),
-                  ],
-                )
-              else
-                ...List.generate(
-                  packages.length,
-                  (i) => PlanCard(
-                    package: packages[i],
-                    highlighted: selectedIndex == i,
-                    onTap: () {
-                      setState(() {
-                        _selectedPlanIndex = i;
-                      });
-                    },
-                  ),
+              for (int i = 0; i < plans.length; i++)
+                PlanCard(
+                  label: plans[i].label,
+                  price: plans[i].price,
+                  highlighted: _selectedPlanIndex == i,
+                  onTap: () {
+                    setState(() {
+                      _selectedPlanIndex = i;
+                    });
+                  },
                 ),
               const SizedBox(height: 8),
               FilledButton(
@@ -2917,65 +2873,25 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 48),
                 ),
-                onPressed: selectedPackage == null || isPurchasing
-                    ? null
-                    : () async {
-                        final success = await settings.purchasePackage(selectedPackage);
-                        if (success && mounted) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                child: isPurchasing
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        settings.hasPremiumAccess ? 'Manage' : 'Continue',
-                        style: _bodyTextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                        ),
-                      ),
+                onPressed: () {
+                  settings.upgradeTo(plans[_selectedPlanIndex].tier);
+                  Navigator.of(context).pop();
+                },
+                child: Text('Get Now', style: _bodyTextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.black)),
               ),
-              if (purchaseError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    purchaseError,
-                    textAlign: TextAlign.center,
-                    style: _bodyTextStyle(fontSize: 13, color: Colors.redAccent),
-                  ),
-                ),
               const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   TextButton(
-                    onPressed: restoreInProgress
-                        ? null
-                        : () async {
-                            final restored = await settings.restorePurchases();
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  restored
-                                      ? 'Purchases restored.'
-                                      : 'No previous purchases found.',
-                                ),
-                              ),
-                            );
-                          },
-                    child: restoreInProgress
-                        ? const SizedBox(
-                            height: 16,
-                            width: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Restore'),
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Purchases restored.'),
+                        ),
+                      );
+                    },
+                    child: const Text('Restore'),
                   ),
                   const SizedBox(width: 12),
                   TextButton(
@@ -3000,22 +2916,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 class PlanCard extends StatelessWidget {
   const PlanCard({
     super.key,
-    required this.package,
+    required this.label,
+    required this.price,
     required this.onTap,
     this.highlighted = false,
   });
 
-  final Package package;
+  final String label;
+  final String price;
   final VoidCallback onTap;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final product = package.storeProduct;
-    final title =
-        product.title.trim().isEmpty ? _formatPackageLabel(package.identifier) : product.title;
-    final price = product.priceString.isNotEmpty ? product.priceString : product.price.toString();
-
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -3040,7 +2953,7 @@ class PlanCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              title,
+              label,
               style: _bodyTextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
             Text(
@@ -3051,14 +2964,6 @@ class PlanCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatPackageLabel(String value) {
-    final parts = value.split(RegExp(r'[_\\-]+')).where((part) => part.isNotEmpty);
-    return parts
-        .map((part) => part[0].toUpperCase() + part.substring(1))
-        .join(' ')
-        .trim();
   }
 }
 
@@ -3104,8 +3009,6 @@ class CompassSettings extends ChangeNotifier {
       return (order[a.category] ?? 99).compareTo(order[b.category] ?? 99);
     });
     _sortedSkins = List.unmodifiable(sorted);
-    _offeringsLoading = _supportsInAppPurchases;
-    _initializeAsync();
   }
 
   late final List<CompassSkin> _sortedSkins;
@@ -3117,11 +3020,6 @@ class CompassSettings extends ChangeNotifier {
   bool _minimalMode = false;
   bool _showDot = true;
   SubscriptionTier _tier = SubscriptionTier.free;
-  Offerings? _offerings;
-  bool _offeringsLoading = false;
-  bool _purchaseInProgress = false;
-  bool _restoreInProgress = false;
-  String? _purchaseError;
 
   List<CompassSkin> get skins => _sortedSkins;
   CompassSkin get activeSkin => _activeSkin;
@@ -3133,21 +3031,6 @@ class CompassSettings extends ChangeNotifier {
   SubscriptionTier get tier => _tier;
   bool get hasPremiumAccess =>
       _tier == SubscriptionTier.plus || _tier == SubscriptionTier.lifetime;
-  Offerings? get offerings => _offerings;
-  List<Package> get availablePackages =>
-      _offerings?.current?.availablePackages ?? <Package>[];
-  bool get offeringsLoading => _offeringsLoading;
-  bool get purchaseInProgress => _purchaseInProgress;
-  bool get restoreInProgress => _restoreInProgress;
-  String? get purchaseError => _purchaseError;
-
-  Future<void> _initializeAsync() async {
-    if (!_supportsInAppPurchases) return;
-    await Future.wait([
-      refreshCustomerInfo(),
-      refreshOfferings(),
-    ]);
-  }
 
   void selectSkin(CompassSkin skin) {
     if (skin.isPremium && !hasPremiumAccess) return;
@@ -3180,90 +3063,9 @@ class CompassSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> refreshOfferings() async {
-    if (!_supportsInAppPurchases) return;
-    _offeringsLoading = true;
-    notifyListeners();
-    try {
-      _offerings = await Purchases.getOfferings();
-    } catch (e) {
-      _offerings = null;
-      debugPrint('Failed to load offerings: $e');
-    } finally {
-      _offeringsLoading = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> refreshCustomerInfo() async {
-    if (!_supportsInAppPurchases) return;
-    try {
-      final info = await Purchases.getCustomerInfo();
-      _applyCustomerInfo(info);
-    } catch (e) {
-      debugPrint('Failed to refresh customer info: $e');
-    }
-  }
-
-  Future<bool> purchasePackage(Package package) async {
-    if (!_supportsInAppPurchases || _purchaseInProgress) return false;
-    _purchaseInProgress = true;
-    _purchaseError = null;
-    notifyListeners();
-
-    try {
-      final result = await Purchases.purchasePackage(package);
-      final info = result.customerInfo;
-      _purchaseError = null;
-      if (info != null) {
-        _applyCustomerInfo(info);
-        return info.entitlements.active.containsKey(_revenueCatEntitlementId);
-      }
-      return false;
-    } on PlatformException catch (e) {
-      final code = PurchasesErrorHelper.getErrorCode(e);
-      if (code != PurchasesErrorCode.purchaseCancelledError) {
-        _purchaseError = e.message ?? 'Purchase failed. Please try again.';
-        debugPrint('Purchase failed: $e');
-      }
-      return false;
-    } catch (e) {
-      _purchaseError = 'Purchase failed. Please try again.';
-      debugPrint('Purchase failed: $e');
-      return false;
-    } finally {
-      _purchaseInProgress = false;
-      notifyListeners();
-    }
-  }
-
-  Future<bool> restorePurchases() async {
-    if (!_supportsInAppPurchases || _restoreInProgress) return false;
-    _restoreInProgress = true;
-    notifyListeners();
-    try {
-      final info = await Purchases.restorePurchases();
-      _applyCustomerInfo(info);
-      return info.entitlements.active.containsKey(_revenueCatEntitlementId);
-    } catch (e) {
-      debugPrint('Failed to restore purchases: $e');
-      return false;
-    } finally {
-      _restoreInProgress = false;
-      notifyListeners();
-    }
-  }
-
   void upgradeTo(SubscriptionTier tier) {
-    if (_tier == tier) return;
     _tier = tier;
     notifyListeners();
-  }
-
-  void _applyCustomerInfo(CustomerInfo info) {
-    final hasEntitlement =
-        info.entitlements.active.containsKey(_revenueCatEntitlementId);
-    upgradeTo(hasEntitlement ? SubscriptionTier.plus : SubscriptionTier.free);
   }
 }
 
