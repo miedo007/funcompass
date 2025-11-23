@@ -12,6 +12,35 @@ import 'package:in_app_review/in_app_review.dart';
 
 final InAppReview _inAppReview = InAppReview.instance;
 
+// Widget platform channel
+const _widgetChannel = MethodChannel('com.thescript.funcompass/widget');
+
+Future<void> updateWidget({
+  required double heading,
+  required String direction,
+  required CompassSkin skin,
+}) async {
+  try {
+    final bgColor = skin.backgroundColor;
+    final letterColor = skin.letterColor;
+
+    await _widgetChannel.invokeMethod('updateWidget', {
+      'heading': heading,
+      'direction': direction,
+      'skinId': skin.id,
+      'bgRed': bgColor.r,
+      'bgGreen': bgColor.g,
+      'bgBlue': bgColor.b,
+      'letterRed': letterColor.r,
+      'letterGreen': letterColor.g,
+      'letterBlue': letterColor.b,
+    });
+  } catch (e) {
+    // Widget update failed, ignore on non-iOS platforms
+    debugPrint('Widget update failed: $e');
+  }
+}
+
 const _displayFontFamily = '.SF Pro Display';
 const _textFontFamily = '.SF Pro Text';
 
@@ -550,7 +579,15 @@ class _CompassHomePageState extends State<CompassHomePage> with TickerProviderSt
 
     if (changed) {
       _lastDirection = nextDirection;
+      final settings = context.read<CompassSettings>();
       await _triggerFeedback(nextDirection);
+
+      // Update widget when direction changes
+      updateWidget(
+        heading: normalized,
+        direction: nextDirection,
+        skin: settings.activeSkin,
+      );
     }
   }
 
