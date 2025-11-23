@@ -304,7 +304,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     );
 
     // Fall: starts fast, slows before impact
-    _fallAnimation = Tween<double>(begin: -200, end: 3).animate(
+    _fallAnimation = Tween<double>(begin: -200, end: 1).animate(
       CurvedAnimation(parent: _fallController, curve: Curves.easeInQuad),
     );
 
